@@ -74,3 +74,16 @@
 #fault-actions{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:7px 14px;border-bottom:1px solid var(--line);background:var(--surface);font-size:12px}
 #fault-label{color:var(--text);font-weight:600;margin-right:8px}#fault-actions button{border:1px solid var(--line);min-height:30px}#fault-end{color:var(--text);background:var(--selected)}
 @media(max-width:700px){#fault-actions{padding:7px 9px;gap:5px}#fault-label{flex-basis:100%}#fault-actions button{min-height:34px;padding:5px 8px;font-size:11px}}
+#fault-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 14px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px}#fault-banner span{color:var(--text);font-weight:600}#open-recovery{border:1px solid var(--line);color:var(--accent)}
+#settings-window .window-body{padding:14px 16px;min-height:0;overflow:auto}
+#settings-window .settings-tabs{gap:6px;margin:0 0 14px;position:sticky;top:0;background:var(--surface);z-index:2}
+#settings-window .settings-tabs button{flex:1;white-space:nowrap;font-size:12px;min-height:34px;padding:7px 6px}
+#settings-window h3{font-size:14px;margin:0 0 10px}
+#settings-window .muted{font-size:12px;line-height:1.6}
+#settings-window #backup-dialog{position:static;padding:0;border:0;background:none;max-width:none;width:100%;overflow:visible}
+#settings-window .dialog-actions,.settings-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start;margin:12px 0}
+#settings-window .dialog-actions button,.settings-actions button{border:1px solid var(--line);min-height:32px}
+#settings-window #fault-actions{padding:0;border:0;display:flex;align-items:start;gap:6px;flex-wrap:wrap;background:none}#settings-window #fault-label{flex-basis:100%}
+.settings-back{float:right;color:var(--muted);border:1px solid var(--line)}
+.cache-usage{margin:14px 0;border:1px solid var(--line);border-radius:7px;padding:0 10px}.cache-usage>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:12px}.cache-usage>div:last-child{border:0}.cache-usage dd{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}.cache-usage dt{color:var(--muted)}
+@media(max-width:700px){#settings-window .window-body{padding:10px}#settings-window .settings-tabs button{font-size:11px;padding:6px 4px}#fault-banner{padding:5px 8px}}

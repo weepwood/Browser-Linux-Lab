@@ -30,12 +30,12 @@ test('explicit detached checkpoint handoff preserves source and restores indepen
  await page.locator('#save').click();await expect(page.locator('#toast')).toContainText('Saved and synced');
  await inject('fail');console.log('SDK worker write fault enabled');
  await page.locator('#editor .monaco-editor').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText('echo QUOTA_UNCONFIRMED\n');
- await page.locator('#save').click();await expect(page.locator('#retry-sync')).toBeVisible({timeout:40000});
+ await page.locator('#save').click();await expect(page.locator('#fault-banner')).toBeVisible({timeout:40000});
  await expect(page.locator('#active-file')).toContainText('•');await expect(page.locator('#save')).toBeDisabled();await expect(page.locator('#new')).toBeDisabled();console.log('write fault latched',await page.locator('#detail').innerText());
  await page.screenshot({path:'artifacts/round3-quota-runtime.png'});
  const dl=page.waitForEvent('download');await page.locator('#export-edits').click();const file=await dl;const path=await file.path();const {readFile}=await import('node:fs/promises');expect(await readFile(path!,'utf8')).toBe('echo QUOTA_UNCONFIRMED\n');
  page.on('dialog',d=>d.accept());
- const cp=page.waitForEvent('download');await page.locator('#fault-checkpoint').click();const imagePath=await (await cp).path();const bytes=await readFile(imagePath!);expect(bytes.subarray(0,11).toString()).toBe('BLLBACKUP1\n');
+ await page.locator('#open-recovery').click();await expect(page.locator('#retry-sync')).toBeVisible();const cp=page.waitForEvent('download');await page.locator('#fault-checkpoint').click();const imagePath=await (await cp).path();const bytes=await readFile(imagePath!);expect(bytes.subarray(0,11).toString()).toBe('BLLBACKUP1\n');
  await expect(page.locator('#fault-end')).toBeVisible();await expect(page.locator('#retry-sync')).toBeHidden();await expect(page.locator('#save')).toBeDisabled();
  await page.screenshot({path:'artifacts/round5-checkpoint.png'});
  await page.locator('#fault-end').click();await expect(page.locator('#status')).toHaveText('Error',{timeout:30000});

@@ -53,11 +53,11 @@ test('running IndexedDB write failure preserves dirty editor and blocks unsafe w
  await page.locator('#save').click();await expect(page.locator('#toast')).toContainText('Saved and synced');
  await inject('fail');console.log('SDK worker write fault enabled');
  await page.locator('#editor .monaco-editor').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText('echo QUOTA_UNCONFIRMED\n');
- await page.locator('#save').click();await expect(page.locator('#retry-sync')).toBeVisible({timeout:40000});
+ await page.locator('#save').click();await expect(page.locator('#fault-banner')).toBeVisible({timeout:40000});
  await expect(page.locator('#active-file')).toContainText('•');await expect(page.locator('#save')).toBeDisabled();await expect(page.locator('#new')).toBeDisabled();console.log('write fault latched',await page.locator('#detail').innerText());
  await page.screenshot({path:'artifacts/round3-quota-runtime.png'});
  const dl=page.waitForEvent('download');await page.locator('#export-edits').click();const file=await dl;const path=await file.path();const {readFile}=await import('node:fs/promises');expect(await readFile(path!,'utf8')).toBe('echo QUOTA_UNCONFIRMED\n');
- await inject('recover');await page.locator('#retry-sync').click();
+ await page.locator('#open-recovery').click();await expect(page.locator('#retry-sync')).toBeVisible();await inject('recover');await page.locator('#retry-sync').click();
  await expect(page.locator('#retry-sync')).toBeEnabled({timeout:40000});
  console.log('recovery result:',await page.locator('#detail').innerText());
  if(await page.locator('#retry-sync').isVisible()){await expect(page.locator('#save')).toBeDisabled();await expect(page.locator('#detail')).toContainText(/read-only|probe failed|not confirmed/)}
@@ -70,7 +70,7 @@ test('running IndexedDB write failure preserves dirty editor and blocks unsafe w
   await expect(page.locator('#new')).toBeDisabled();
   console.log('Filesystem remains non-writable; dirty export verified; restart recovery not certified');
  }else{
-  page.on('dialog',d=>d.accept());await page.locator('#save').click();
+  await page.locator('#settings-min').click();page.on('dialog',d=>d.accept());await page.locator('#save').click();
   await expect(page.locator('#active-file')).toHaveText('quota.sh',{timeout:30000});await halt(page)
  }
 });

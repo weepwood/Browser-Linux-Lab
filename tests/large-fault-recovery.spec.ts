@@ -34,12 +34,12 @@ test('large faulted GCC checkpoint streams committed blocks and restores indepen
  await page.locator('#save').click();await expect(page.locator('#toast')).toContainText('Saved and synced');
  await inject('fail');console.log('SDK worker write fault enabled');
  await page.locator('#editor .monaco-editor').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText('echo QUOTA_UNCONFIRMED\n');
- await page.locator('#save').click();await expect(page.locator('#retry-sync')).toBeVisible({timeout:40000});
+ await page.locator('#save').click();await expect(page.locator('#fault-banner')).toBeVisible({timeout:40000});
  await expect(page.locator('#active-file')).toContainText('•');await expect(page.locator('#save')).toBeDisabled();await expect(page.locator('#new')).toBeDisabled();console.log('write fault latched',await page.locator('#detail').innerText());
  await page.screenshot({path:'artifacts/round3-quota-runtime.png'});
  const dl=page.waitForEvent('download');await page.locator('#export-edits').click();const file=await dl;const path=await file.path();const {readFile}=await import('node:fs/promises');expect(await readFile(path!,'utf8')).toBe('echo QUOTA_UNCONFIRMED\n');
  page.on('dialog',d=>d.accept());
- await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await expect(page.locator('#sidebar')).toBeHidden();await page.screenshot({path:'artifacts/release-blockers/mobile-fault.png'});const streamButton=page.locator('#fault-stream');const rect=(await streamButton.boundingBox())!;expect(rect.x+rect.width).toBeLessThanOrEqual(390);await streamButton.tap();await expect(page.locator('#fault-end')).toBeVisible({timeout:120000});
+ await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await expect(page.locator('#sidebar')).toBeHidden();await page.locator('#open-recovery').tap();await expect(page.locator('#retry-sync')).toBeVisible();await page.screenshot({path:'artifacts/settings-mobile-recovery.png'});const streamButton=page.locator('#fault-stream');const rect=(await streamButton.boundingBox())!;expect(rect.x+rect.width).toBeLessThanOrEqual(390);await streamButton.tap();await expect(page.locator('#fault-end')).toBeVisible({timeout:120000});
  const cp=page.waitForEvent('download');await page.evaluate(async()=>{const f=await(await(await navigator.storage.getDirectory()).getFileHandle('fault.bllstream')).getFile();const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='fault.bllstream';a.click()});const downloaded=await cp;await downloaded.saveAs(archive);
  const {stat}=await import('node:fs/promises');const size=(await stat(archive)).size;console.log('fault checkpoint bytes',size);expect(size).toBeGreaterThan(128*1024*1024);
  await expect(page.locator('#fault-end')).toBeVisible();await expect(page.locator('#retry-sync')).toBeHidden();await expect(page.locator('#save')).toBeDisabled();

@@ -30,12 +30,12 @@ test('faulted committed image restores independently and preserves confirmed fil
  await page.locator('#save').click();await expect(page.locator('#toast')).toContainText('Saved and synced');
  await inject('fail');console.log('SDK worker write fault enabled');
  await page.locator('#editor .monaco-editor').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText('echo QUOTA_UNCONFIRMED\n');
- await page.locator('#save').click();await expect(page.locator('#retry-sync')).toBeVisible({timeout:40000});
+ await page.locator('#save').click();await expect(page.locator('#fault-banner')).toBeVisible({timeout:40000});
  await expect(page.locator('#active-file')).toContainText('•');await expect(page.locator('#save')).toBeDisabled();await expect(page.locator('#new')).toBeDisabled();console.log('write fault latched',await page.locator('#detail').innerText());
  await page.screenshot({path:'artifacts/round3-quota-runtime.png'});
  const dl=page.waitForEvent('download');await page.locator('#export-edits').click();const file=await dl;const path=await file.path();const {readFile}=await import('node:fs/promises');expect(await readFile(path!,'utf8')).toBe('echo QUOTA_UNCONFIRMED\n');
  // Capture before allowing any retry: failed transaction is still excluded.
- const imageDownload=page.waitForEvent('download');await page.locator('#recovery-export').click();const imagePath=await (await imageDownload).path();const bytes=await readFile(imagePath!);
+ await page.locator('#open-recovery').click();await expect(page.locator('#retry-sync')).toBeVisible();const imageDownload=page.waitForEvent('download');await page.locator('#recovery-export').click();const imagePath=await (await imageDownload).path();const bytes=await readFile(imagePath!);
  expect(bytes.subarray(0,11).toString()).toBe('BLLBACKUP1\n');console.log('committed recovery bytes',bytes.length);if(process.env.BLL_EXPORT_TEST_RECOVERY==='1'){const fs=await import('node:fs/promises');await fs.mkdir('artifacts/round5-research',{recursive:true});await fs.writeFile('artifacts/round5-research/faulted-test.bllbackup',bytes)}
  await page.locator('#fault-inspect').click();await expect(page.locator('#log')).toContainText('guestLog');console.log('fault diagnostics:',(await page.locator('#log').innerText()).slice(-5000));await page.screenshot({path:'artifacts/round4-recovery.png'});
  // Only this test-owned faulted tab is closed, deliberately without claiming clean halt.

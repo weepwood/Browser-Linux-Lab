@@ -33,3 +33,16 @@ export async function packageBytes(name:string,dir:string,timeout:number){
  if(isPages){const file=packages.get(name);if(!file)throw Error('缺少离线包 / Missing offline APK: '+name);return file.arrayBuffer()}
  const r=await fetch(new URL(dir+'/'+name,document.baseURI),{signal:AbortSignal.timeout(timeout)});if(!r.ok)throw Error('Package unavailable: '+name);return r.arrayBuffer()
 }
+
+// Only this project's explicitly owned image cache and in-memory APK selections.
+// Never enumerate/delete arbitrary origin caches or the SDK's kwdisk databases.
+export async function localAssetUsage(){
+ let cachedBytes=0;let cacheAvailable='caches' in globalThis;
+ if(cacheAvailable){try{if((await caches.keys()).includes(imageCache)){const cache=await caches.open(imageCache),r=await cache.match(cacheKey());if(r)cachedBytes=(await r.blob()).size}}catch{cacheAvailable=false}}
+ return {cachedBytes,cacheAvailable,selectedImageBytes:image?.size??0,selectedPackages:packages.size,selectedPackageBytes:[...packages.values()].reduce((n,f)=>n+f.size,0)}
+}
+export async function clearLocalAssets(){
+ // Remove only the known entry; do not delete the cache container or unrelated entries.
+ if('caches' in globalThis&&(await caches.keys()).includes(imageCache)){const cache=await caches.open(imageCache);await cache.delete(cacheKey());if(await cache.match(cacheKey()))throw Error('Image cache still present')}
+ if(imageObjectURL)URL.revokeObjectURL(imageObjectURL);imageObjectURL=undefined;image=undefined;packages.clear();
+}
