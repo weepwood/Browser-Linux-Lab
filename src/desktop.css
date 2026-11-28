@@ -89,7 +89,7 @@
 @media(max-width:700px){#c-project-grid{grid-template-columns:1fr}.science-table{font-size:10px}.science-table td,.science-table th{padding:5px}}
 /* Shared workbench chrome: calm separators, consistent active/focus state, bounded tabs. */
 .rail{gap:4px;padding-top:8px}.rail-divider{width:20px;height:1px;background:var(--line);flex:none;margin:4px 0}.rail-spacer{flex:1;min-height:5px}
-.rail button{position:relative;transition:background-color 120ms,color 120ms}.rail button[aria-pressed=true]::before{position:absolute;left:-4px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--accent);content:""}
+.rail button{position:relative;transition:background-color 120ms,color 120ms}.rail button[aria-current=true]::before{position:absolute;left:-4px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--accent);content:""}
 .doc-tab{max-width:190px;min-width:72px}.doc-tab button[role=tab]{overflow:hidden;text-overflow:ellipsis;max-width:155px}.doc-tab button:last-child{flex:none;opacity:.5}.doc-tab:hover button:last-child,.doc-tab.selected button:last-child{opacity:1}
 .tab-strip>#active-file{max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sidebar .section-title,.panel-bar{letter-spacing:.025em}.editor-bar,.panel-bar{min-height:38px}

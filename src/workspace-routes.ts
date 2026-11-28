@@ -49,7 +49,7 @@ export class WorkspaceRoutes{
   this.animation?.cancel();this.current=id;this.root.dataset.workspace=id==='ide'?'ide':'lab';this.root.dataset.route=id;
   this.stage.hidden=id==='ide';this.root.dispatchEvent(new CustomEvent('workspacechange',{detail:id}));for(const [key,page] of this.pages){page.hidden=key!==id;page.inert=key!==id}
   const main=this.root.querySelector('main')!,side=this.root.querySelector<HTMLElement>('#sidebar')!;main.inert=id!=='ide';side.inert=id!=='ide';
-  for(const route of routes){const button=this.root.querySelector('#'+route[5]);button?.removeAttribute('aria-current')}
+  for(const button of this.root.querySelectorAll('.rail button[aria-current]'))button.removeAttribute('aria-current')
   if(id==='ide'){this.indicator.hidden=true;this.layout();if(focus&&this.focusBefore?.isConnected&&this.focusBefore.getClientRects().length)this.focusBefore.focus({preventScroll:true});return}
   const route=routes.find(r=>r[0]===id)!;const nav=this.root.querySelector<HTMLElement>('#'+route[5]);nav?.setAttribute('aria-current','page');if(nav){this.indicator.style.transform='translateY('+nav.offsetTop+'px)';this.indicator.style.height=nav.offsetHeight+'px';this.indicator.hidden=false}this.title.textContent=bi(route[2],route[3]);this.back.disabled=!history.state?.bllPrevious;this.prepare(id);
   const page=this.pages.get(id)!;page.scrollTop=this.scroll.get(id)??0;if(focus)page.querySelector<HTMLElement>('.dialog-head strong')?.focus({preventScroll:true});

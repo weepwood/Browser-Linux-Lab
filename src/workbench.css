@@ -5,7 +5,7 @@
 button{border-radius:var(--radius-control)}button:not(.file):not(.packet-row):not(.packet-field):has(>.ui-icon){display:inline-flex;align-items:center;justify-content:center;gap:6px}
 header{height:50px;padding:0 14px;background:var(--surface)}.brand{gap:8px}.brand-context{color:var(--muted);font-size:12px}.logo{width:29px;height:29px;border:1px solid var(--line);border-radius:7px}
 .header-actions{gap:5px}.header-actions button{min-height:var(--control-height)}#status{padding-right:8px}
-.rail{width:58px;padding:8px 5px;gap:5px}.rail button:has(>.ui-icon){width:46px;height:48px;display:flex;flex-direction:column;gap:3px;font-size:10px;line-height:1.15;letter-spacing:0;color:var(--muted)}.rail button .ui-icon{width:19px;height:19px}.rail button[aria-pressed=true]{color:var(--text)}.rail-divider{width:28px;margin:3px 0}
+.rail{width:58px;padding:8px 5px;gap:5px}.rail button:has(>.ui-icon){width:46px;height:48px;display:flex;flex-direction:column;gap:3px;font-size:10px;line-height:1.15;letter-spacing:0;color:var(--muted)}.rail button .ui-icon{width:19px;height:19px}.rail button[aria-current=true]{color:var(--text)}.rail-divider{width:28px;margin:3px 0}
 .section-title{font-size:12px;letter-spacing:0;padding:8px 10px}.section-title button{width:28px;height:28px;padding:0}.tree-tools{padding:0 9px 7px;gap:7px}.file-actions{display:flex;align-items:center;gap:4px;justify-content:space-between}.file-actions button{width:27px;height:28px;padding:0}.file-actions .ui-icon{width:15px;height:15px}
 .folder{font-size:11px;font-weight:600;padding:8px 12px}.file-list .file{display:flex;align-items:center;gap:6px;padding-block:6px;min-height:30px}.file-list .file span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.tree-indent{width:12px;flex:none}.file-list .file .ui-icon{color:var(--muted)}.file-list .file.current .ui-icon{color:var(--accent)}
 .side-bottom{padding:0 9px 10px}.side-bottom details summary{cursor:pointer;font-size:12px;font-weight:600;padding:10px 3px;color:var(--muted)}.side-bottom p{margin:5px 3px;font-size:11px}.side-bottom .compiler{width:100%;margin:5px 0 0;min-height:28px;text-align:left;padding:5px 8px}.side-bottom .toolchain-warning{margin:6px 3px}
@@ -39,3 +39,6 @@ footer #metrics{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsi
 footer>.footer-context{flex:none}
 @media(max-width:700px){.header-actions #settings-toggle{width:28px;min-height:28px}footer{padding:0 6px;gap:4px}footer>#runtime-toggle{max-width:49%}footer>.footer-context{display:none}}
 @media(max-width:480px){.panel-bar #history-toggle{margin-right:0}footer>#runtime-toggle{max-width:50%}}
+
+/* xterm viewport extends below the integer character-row grid; match its backing surface to the theme. */
+#terminal .terminal-instance,#terminal .xterm,#terminal .xterm-viewport{background-color:var(--terminal)}
