@@ -1,3 +1,4 @@
+import {metrics,dataTable} from './workbench-components';
 import type {Runtime} from './runtime';
 const source=String.raw`import sys,json,math,random,heapq
 kind=sys.argv[1];n=int(sys.argv[2])
@@ -46,7 +47,7 @@ export async function mathLab(runtime:Runtime,kind:string,n:number){
 export const mathTheory:Record<string,string>={integral:'复合梯形公式 Tₙ=h[f(0)/2+Σf(ih)+f(1)/2]；对光滑函数全局误差 O(h²)。参考值使用 erf。',probability:'固定种子 Bernoulli(1/2)，样本均值估计 p；理论标准误 sqrt(p(1-p)/m)，单次误差并非置信区间。',graph:'非负边权 Dijkstra：取当前最小距离节点，松弛邻边。1 步边权 1，3 步边权 2；终点最短路与闭式公式对照。',dp:'零钱最少枚数：dp[0]=0，dp[x]=1+min(dp[x-c])，c∈{1,3,4}。使用独立 BFS 最短步数复算。'};
 export function renderMath(root:HTMLElement,r:Awaited<ReturnType<typeof mathLab>>,prediction:number){
  if(![r.value,r.reference,r.error,prediction].every(Number.isFinite)||!r.series.length||r.series.length>129||r.series.some(p=>p.length!==2||!p.every(Number.isFinite)))throw Error('Invalid Guest data');
- root.replaceChildren();const label=document.createElement('p');label.textContent='实测 '+r.value.toPrecision(8)+' · 参考 '+r.reference.toPrecision(8)+' · 实验误差 '+r.error.toPrecision(4)+' · 预测误差 '+Math.abs(prediction-r.value).toPrecision(4)+(r.standard_error===undefined?'':' · 理论标准误 '+r.standard_error.toPrecision(4));root.append(label);
+ root.replaceChildren();const summaryLine=document.createElement('p');summaryLine.className='result-summary';summaryLine.textContent='实测 '+r.value.toPrecision(8)+' · 参考 '+r.reference.toPrecision(8);root.append(summaryLine);root.append(metrics([['实测',r.value.toPrecision(8)],['参考',r.reference.toPrecision(8)],['实验误差',r.error.toPrecision(4)],['预测误差',Math.abs(prediction-r.value).toPrecision(4)],...(r.standard_error===undefined?[]:[['理论标准误',r.standard_error.toPrecision(4)] as const])]));
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 640 180');svg.setAttribute('role','img');svg.setAttribute('aria-label','实际 Guest 数据曲线');
  const xs=r.series.map(p=>p[0]),ys=r.series.map(p=>p[1]),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(0,...ys),ymax=Math.max(...ys);
  const node=(name:string,attrs:Record<string,string|number>,text?:string)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [key,value] of Object.entries(attrs))el.setAttribute(key,String(value));if(text!==undefined)el.textContent=text;return el};
@@ -55,5 +56,5 @@ export function renderMath(root:HTMLElement,r:Awaited<ReturnType<typeof mathLab>
  for(let i=0;i<=4;i++){const x=xmin+(xmax-xmin)*i/4;svg.append(node('text',{x:X(x),y:165,'text-anchor':'middle',fill:'var(--muted)','font-size':10},Number(x.toPrecision(3)).toString()))}
  const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('points',r.series.map(([x,y])=>X(x)+','+Y(y)).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','var(--accent)');line.setAttribute('stroke-width','2');svg.append(line);root.append(svg);
  const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='原始 Guest 数据（x, y）';details.append(summary);root.append(details);
- const pre=document.createElement('pre');pre.textContent='实际序列（x, y）\n'+JSON.stringify(r.series);details.append(pre)
+ const table=dataTable(['x','y'],r.series.map(p=>p.map(v=>String(v))));details.append(table)
 }

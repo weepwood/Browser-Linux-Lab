@@ -1,0 +1,7 @@
+import {test,expect} from '@playwright/test';
+test('resource links, rapid retarget and keyboard split controls',async({page})=>{
+ await page.goto('/');await page.locator('#demos').click();await expect(page.locator('.related-lesson')).toHaveCount(4);await page.locator('.related-lesson').first().click();await expect(page.locator('#course-list [aria-current=true]')).toHaveAttribute('data-lesson-id','thread');await page.locator('#workspace-home').click();
+ const side=page.locator('#sidebar');const width=(await side.boundingBox())!.width;await page.locator('#explorer').click();await page.waitForTimeout(55);await page.locator('#explorer').click();await page.waitForTimeout(40);await page.locator('#explorer').click();await expect(side).toBeHidden();await page.locator('#explorer').click();await expect.poll(async()=>Math.round((await side.boundingBox())?.width??0)).toBe(Math.round(width));await expect(side).toBeVisible();
+ await page.locator('#observer').click();const split=page.locator('.observer-layout .shared-splitter');await split.focus();await page.keyboard.press('ArrowRight');await expect(split).toHaveAttribute('aria-valuenow','46');await page.reload();await expect(split).toHaveAttribute('aria-valuenow','46');await page.keyboard.press('End'); // focus restored explicitly below
+ await split.focus();await page.keyboard.press('Home');await expect(split).toHaveAttribute('aria-valuenow','30');await page.setViewportSize({width:390,height:844});await expect(split).toBeHidden();await page.screenshot({path:'artifacts/ui3-mobile-observer.png'});
+});

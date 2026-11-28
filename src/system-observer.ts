@@ -1,3 +1,4 @@
+import {dataTable,metrics} from './workbench-components';
 import type {Runtime} from './runtime';
 type ProcessRow={pid:number;parent:number;name:string;state:string;threads:number;rss:number|null;virtual:number|null};
 const snapshotScript=`for d in /proc/[0-9]*; do
@@ -49,9 +50,9 @@ done`;
 }
 function el<K extends keyof HTMLElementTagNameMap>(tag:K,value?:string){const e=document.createElement(tag);if(value!==undefined)e.textContent=value;return e}
 export function renderProcesses(root:HTMLElement,rows:ProcessRow[],select:(pid:number)=>void){
- root.replaceChildren();const children=new Map<number,ProcessRow[]>(),ids=new Set(rows.map(r=>r.pid));for(const r of rows){const p=ids.has(r.parent)&&r.parent!==r.pid?r.parent:0;const a=children.get(p)??[];a.push(r);children.set(p,a)}
+ root.replaceChildren();root.append(metrics([['进程数',String(rows.length)],['线程数',String(rows.reduce((sum,r)=>sum+r.threads,0))],['RSS 可读',rows.filter(r=>r.rss!==null).length+' / '+rows.length]]));const children=new Map<number,ProcessRow[]>(),ids=new Set(rows.map(r=>r.pid));for(const r of rows){const p=ids.has(r.parent)&&r.parent!==r.pid?r.parent:0;const a=children.get(p)??[];a.push(r);children.set(p,a)}
  const visited=new Set<number>();
- function visit(r:ProcessRow,depth:number){if(visited.has(r.pid))return;visited.add(r.pid);const b=el('button');b.className='process-row';b.dataset.pid=String(r.pid);b.style.paddingLeft=(8+Math.min(depth,8)*14)+'px';b.append(el('span',r.name),el('code',String(r.pid)),el('span',r.state),el('span',String(r.threads)),el('span',r.rss===null?'—':r.rss+' KiB'));b.onclick=()=>select(r.pid);root.append(b);for(const child of children.get(r.pid)??[])visit(child,depth+1)}
+ function visit(r:ProcessRow,depth:number){if(visited.has(r.pid))return;visited.add(r.pid);const b=el('button');b.className='process-row';b.dataset.pid=String(r.pid);b.style.paddingLeft=(8+Math.min(depth,8)*14)+'px';b.append(el('span',r.name),el('code',String(r.pid)),el('span',r.state),el('span',String(r.threads)),el('span',r.rss===null?'—':r.rss+' KiB'));b.onclick=()=>{for(const item of root.querySelectorAll('[data-pid]'))item.removeAttribute('aria-current');b.setAttribute('aria-current','true');select(r.pid)};root.append(b);for(const child of children.get(r.pid)??[])visit(child,depth+1)}
  const h=el('div');h.className='process-row process-head';for(const t of ['进程','PID','状态','线程','RSS'])h.append(el('span',t));root.append(h);
  for(const r of children.get(0)??[])visit(r,0);for(const r of rows)visit(r,0)
 }
@@ -61,7 +62,7 @@ export function renderDetails(root:HTMLElement,raw:string){
  for(let i=1;i<sections.length;i+=2){const key=sections[i],body=sections[i+1].trim();const h=el('h3',names[key]);root.append(h);
  if(key==='DESCRIPTORS'){for(const line of body.split('\n').filter(Boolean)){const [fd,...target]=line.split(' -> ');const row=el('div');row.className='fd-row';row.append(el('code',fd),el('span','→'),el('span',target.join(' -> ')));root.append(row)}}
  else if(key==='MAPS'){const regions=body.split('\n').flatMap(line=>{const m=line.match(/^([a-f0-9]+)-([a-f0-9]+)\s+(\S+)\s+\S+\s+\S+\s+\S+\s*(.*)$/i);if(!m)return [];const size=BigInt('0x'+m[2])-BigInt('0x'+m[1]);return size>0n?[{range:m[1]+'–'+m[2],size,permissions:m[3],name:m[4]||'anonymous'}]:[]});const max=regions.reduce((a,r)=>a>r.size?a:r.size,1n);for(const r of regions){const row=el('div');row.className='map-region';const heading=el('div');heading.append(el('code',r.permissions),el('span',r.name),el('small',(r.size/1024n).toString()+' KiB'));const track=el('div');track.className='map-track';const bar=el('div');bar.style.width=Math.max(1,Number(r.size*10000n/max)/100)+'%';track.append(bar);row.append(heading,track,el('small',r.range));root.append(row)}if(!regions.length)root.append(el('pre',body||'不可用 / unavailable'))}
- else if(key==='MEMORY'){for(const line of body.split('\n').filter(Boolean)){const row=el('div');row.className='memory-row';row.textContent=line;root.append(row)}}
+ else if(key==='MEMORY'){root.append(dataTable(['字段','Guest 数值'],body.split('\n').filter(Boolean).map(line=>{const i=line.indexOf(':');return [line.slice(0,i),line.slice(i+1).trim()]})))}
  else root.append(el('pre',body||'不可用 / unavailable'))
  }
 }

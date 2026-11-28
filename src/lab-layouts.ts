@@ -1,3 +1,4 @@
+import {tabs as bindTabs,split,toolbar} from './workbench-components';
 import {chinese} from './i18n';
 const bi=(zh:string,en:string)=>chinese?zh:en;
 const byId=(id:string)=>document.getElementById(id)!;
@@ -11,18 +12,16 @@ export function setupLabLayouts(root:HTMLElement){
  const config=group(network,'network-pane',[editor]);const controls=editor.querySelector<HTMLElement>('.network-actions')!;
  const exportBtn=byId('pcap-export');const analysis=group(network,'network-pane',[byId('topology-graph'),byId('packet-inspector'),byId('multi-capture')]);
  const evidence=document.createElement('details');evidence.className='raw-evidence';const sum=document.createElement('summary');sum.textContent=bi('原始捕获及执行日志','Raw capture and execution log');evidence.append(sum,byId('topology-result'),byId('pcap-inspect'));analysis.append(evidence);
- const bar=document.createElement('div');bar.className='network-workbar';bar.append(actions,exportBtn);network.querySelector('.dialog-head')!.after(bar);
+ const bar=toolbar(bi('网络工具','Network tools'),actions,exportBtn);bar.classList.add('network-workbar');network.querySelector('.dialog-head')!.after(bar);
  const tabs=document.createElement('div');tabs.className='workspace-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',bi('网络实验阶段','Network stages'));const sticky=document.createElement('div');sticky.className='network-sticky';bar.before(sticky);sticky.append(bar,tabs);
  const items=[['topology',bi('拓扑与捕获','Topology & capture'),config],['analysis',bi('协议分析','Packet analysis'),analysis],['snapshot',bi('系统网络','Guest network'),snapshot]] as const;
- const buttons:HTMLButtonElement[]=[];
- const select=(key:string,focus=false)=>{for(const [i,[name,,pane]] of items.entries()){const active=key===name;pane.hidden=!active;buttons[i].setAttribute('aria-selected',String(active));buttons[i].tabIndex=active?0:-1;if(active&&focus)buttons[i].focus()}};
- for(const [key,label,pane] of items){const b=document.createElement('button');b.id='network-tab-'+key;b.textContent=label;b.setAttribute('role','tab');pane.id='network-pane-'+key;pane.setAttribute('role','tabpanel');pane.setAttribute('aria-labelledby',b.id);b.setAttribute('aria-controls',pane.id);b.onclick=()=>select(key);buttons.push(b);tabs.append(b)}
- tabs.addEventListener('keydown',e=>{const i=buttons.indexOf(document.activeElement as HTMLButtonElement);if(i<0)return;const next=e.key==='ArrowRight'?(i+1)%3:e.key==='ArrowLeft'?(i+2)%3:e.key==='Home'?0:e.key==='End'?2:-1;if(next>=0){e.preventDefault();select(items[next][0],true)}});
+ const select=bindTabs(tabs,'network',bi('网络实验阶段','Network stages'),items,'topology');
  byId('network-refresh').addEventListener('click',()=>select('snapshot'));network.addEventListener('capturecomplete',()=>{select('analysis');network.scrollTop=0});select('topology');
  // Keep export in view regardless of selected tab. No capture or Guest data is duplicated.
  controls.classList.add('capture-controls');note('packet-inspector','运行拓扑捕获后，在此选择数据包查看字段与字节。','Run a capture, then inspect packets here.');
  const observer=byId('observer-dialog'),sections=[...observer.querySelectorAll<HTMLElement>('.research-section')];const observation=group(observer,'observation-block',[observer.querySelector<HTMLElement>('.research-actions')!,observer.querySelector<HTMLElement>('.observer-layout')!,byId('process-samples')],bi('进程与资源','Processes & resources'));const grid=document.createElement('div');grid.className='observer-experiments';grid.append(...sections);observer.append(grid);
  for(const [id,zh,en] of [['process-tree','读取进程树后显示 Guest 进程。','Read the process tree to inspect Guest processes.'],['process-detail','选择一个进程查看资源。','Select a process to inspect resources.']]){const el=byId(id),pane=document.createElement('div');pane.className='observation-pane';el.before(pane);pane.append(el);note(id,zh,en)}
+ const observationLayout=observer.querySelector<HTMLElement>('.observer-layout')!;const panes=[...observationLayout.children] as HTMLElement[];split(observationLayout,panes[0],panes[1],bi('调整进程面板宽度','Resize process panels'),'bll-split-process',43);
  const course=byId('course-dialog');const layout=course.querySelector<HTMLElement>('.course-layout')!,list=byId('course-list');const search=document.createElement('input');search.type='search';search.placeholder=bi('搜索课程','Search lessons');search.setAttribute('aria-label',search.placeholder);search.id='course-search';const side=document.createElement('div');side.className='course-sidebar';layout.prepend(side);side.append(search,list);search.oninput=()=>{const q=search.value.toLowerCase().trim();for(const b of list.querySelectorAll<HTMLElement>('.course-item'))b.hidden=!!q&&!b.textContent?.toLowerCase().includes(q);for(const section of list.querySelectorAll('section'))section.hidden=!section.querySelector('.course-item:not([hidden])')};
  course.addEventListener('courseupdated',()=>search.dispatchEvent(new Event('input')));
  for(const [id,formIds,resultId,zh,en] of [
