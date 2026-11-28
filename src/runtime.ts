@@ -1,3 +1,4 @@
+import {distroURL} from './pages-assets';
 import type {WorkerKernel,Pty,ExecOptions} from 'unkernel/web';
 export type Phase='idle'|'checking'|'booting'|'ready'|'stopping'|'error';
 export const DISK_BYTES=4*1024*1024*1024;
@@ -31,10 +32,10 @@ export class Runtime extends EventTarget {
       const {checkSupport,createKernel}=await import('unkernel/web');
       const support=await checkSupport();if(!support.ok)throw Error(support.problems.join('; '));
       await this.lock();this.set('booting','Loading verified Alpine image');
-      const url=new URL('images/alpine.img',document.baseURI);
+      const url=distroURL();
       const probe=await fetch(url,{headers:{Range:'bytes=0-15'},signal:AbortSignal.timeout(10000)});
       await probe.body?.cancel();if(probe.status!==206)throw Error('Alpine image requires HTTP Range (206). Run npm run prepare:image.');
-      const vm=await createKernel({worker:true, memoryMiB:256,cpus:1,distro:url.href,
+      const vm=await createKernel({worker:true, memoryMiB:256,cpus:1,distro:url,
         disks:[{kind:'data',template:'bundled',name,version:'v1',size:DISK_BYTES}],
         onProgress:p=>{if(gen===this.generation&&this.phase==='booting')this.set('booting',p.stage)},
         onDiskError:(_,e)=>{if(gen!==this.generation)return;this.diskError=true;this.diskErrorEpoch++;const marked=markSuspect(name);this.detail='Disk flush failed: '+String(e)+(marked?'':' (quarantine marker could not be saved)');this.dispatchEvent(new Event('change'))}

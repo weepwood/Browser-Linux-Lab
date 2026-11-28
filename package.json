@@ -10,7 +10,8 @@
     "prepare:image": "node scripts/prepare-image.mjs",
     "prepare:toolchain": "node scripts/prepare-toolchain.mjs",
     "prepare:devtools": "node scripts/prepare-devtools.mjs",
-    "audit:candidate": "node scripts/audit-candidate.mjs"
+    "audit:candidate": "node scripts/audit-candidate.mjs",
+    "build:pages": "tsc --noEmit && node scripts/build-pages.mjs"
   },
   "keywords": [],
   "author": "",

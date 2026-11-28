@@ -9,3 +9,5 @@ playwright-report/
 public/toolchain/
 
 public/devtools/
+
+dist-pages/

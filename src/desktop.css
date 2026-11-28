@@ -42,3 +42,6 @@
    opening keyframe must not override transforms/opacity during a mesh flight. */
 .floating-window[open]{animation:none}
 .toolchain-warning{font-size:11px;line-height:1.35;margin:4px 0 0}
+#pages-assets{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:7px;margin-bottom:12px;font-size:11px;line-height:1.4}
+#pages-assets input{min-width:0;width:100%;font-size:11px}#pages-assets p{margin:0;overflow-wrap:anywhere}#pages-assets a{color:var(--accent)}#pages-assets label{font-size:11px}
+#language{font-size:11px}

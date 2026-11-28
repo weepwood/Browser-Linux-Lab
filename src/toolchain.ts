@@ -1,3 +1,4 @@
+import {packageBytes} from './pages-assets';
 import type {Runtime} from './runtime';
 // Resolved by apk against Alpine 3.24 aarch64; pinned packages, not a floating index.
 export const packages = [
@@ -16,9 +17,7 @@ export async function installCompiler(vm:Runtime,progress:(s:string)=>void){
   const paths:string[]=[];
   for(const [name,size,expected] of packages){
    progress('Verifying '+name);
-   const response=await fetch(new URL('toolchain/'+name,document.baseURI),{signal:AbortSignal.timeout(20000)});
-   if(!response.ok)throw Error('Toolchain asset missing: run npm run prepare:toolchain');
-   const data=await response.arrayBuffer();
+   const data=await packageBytes(name,'toolchain',20000);
    if(data.byteLength!==size)throw Error('Package length mismatch: '+name);
    const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('');
    if(sha!==expected)throw Error('Package SHA-256 mismatch: '+name);

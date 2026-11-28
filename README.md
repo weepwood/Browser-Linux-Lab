@@ -74,3 +74,13 @@ Alpine EROFS 镜像来自 Unkernel 0.2.0-261127-3b71fa5 发布制品，SHA-256 2
 ## 上游及许可
 
 Unkernel：https://github.com/pithings/unkernel；SDK MIT、内核 GPL 等按包内 LICENSE、THIRD-PARTY.md 与上游发行版条件区分。Monaco Editor、xterm.js 为 MIT；Alpine、TinyCC 等各包分别遵守其许可。本项目尚未作许可证或再分发合规最终审查，不公开分发镜像、APK 或构建产物。镜像与 APK 本地取得，不加入 Git。固定包如上游撤回，准备脚本应明确失败，不自动替换版本。
+
+## GitHub Pages
+
+在线开发预览：https://weepwood.github.io/Browser-Linux-Lab/
+
+默认简体中文，页头 EN 切换英文。首次访问需要启用浏览器跨源隔离（自动），然后从 [固定上游镜像](https://github.com/pithings/unkernel/releases/download/v0.2.0-261127-3b71fa5/alpine.erofs) 下载 Alpine 文件，在网页选择镜像，校验成功后启动 Linux。镜像不上传；刷新后需要重新选择。推荐使用支持 JSPI 的现代 Chrome/Edge。
+
+离线工具链：在本地 clone 此仓库后运行 `npm ci`、`npm run prepare:toolchain` 和（需要 Python/GCC/Make/Git 时）`npm run prepare:devtools`，在网页的离线 APK 多选框选择对应 `public/toolchain/` 或 `public/devtools/` 中的 APK 文件（可多次选择，安装时逐包校验）。GCC 仍受全盘备份容量限制。也可根据 scripts/devtools-lock.json 从固定上游 URL 分别获取 APK。
+
+公开 Pages 不直接再分发 Linux 内核、镜像或 APK；运行时通过版本固定的上游 npm CDN 加载。详见 [Pages 部署说明](docs/pages.md)。这是开发预览，不是生产安全环境或正式版本。
