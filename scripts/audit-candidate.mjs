@@ -14,7 +14,7 @@ for(const p of apks){
 }
 const image=await readFile('dist/images/alpine.img');
 if(sha(image)!=='2b4d5ce3a4eaec57d772bce26d15647b1fd9fd48d52eeb2563b3a1bd66735115')throw Error('Alpine image mismatch');
-const tiny=JSON.parse(await readFile('dist/toolchain/manifest.json','utf8'));
+const tiny=JSON.parse(await readFile('scripts/toolchain-lock.json','utf8'));
 for(const p of tiny){const b=await readFile(join('dist/toolchain',p.name));if(b.length!==p.size||sha(b)!==p.sha256)throw Error('TinyCC APK mismatch: '+p.name)}
 const pkg=JSON.parse(await readFile('package-lock.json','utf8'));
 const dependencies=Object.entries(pkg.packages).filter(([path])=>path).map(([path,p])=>({path,version:p.version,license:p.license??null,integrity:p.integrity??null,dev:!!p.dev,optional:!!p.optional}));
@@ -26,5 +26,5 @@ for(const name of ['unkernel','monaco-editor','@xterm/xterm','@xterm/addon-fit',
  const base=join('node_modules',name),names=await readdir(base);
  for(const n of names.filter(n=>/^(license|third-party|notice)/i.test(n))){const p=join(base,n);if(!(await stat(p)).isFile())continue;const target=name.replaceAll('/','_')+'-'+n;await copyFile(p,join(out,target));notices.push({package:name,path:target})}
 }
-await writeFile(join(out,'inventory.json'),JSON.stringify({scope:'local candidate only; not a license clearance or production SBOM',dependencies,apks,tinycc:tiny,files,notices,blockers:['Corresponding source and redistribution terms for all binaries not yet independently verified','Browser compatibility beyond verified browsers incomplete','Legacy and fault-time backup limits remain; healthy offline stream recovery verified separately']},null,2)+'\n');
+await writeFile(join(out,'inventory.json'),JSON.stringify({scope:'local candidate only; not a license clearance or production SBOM',dependencies,apks,tinycc:tiny,files,notices,blockers:['Corresponding source and redistribution terms for all binaries not yet independently verified','Browser compatibility beyond verified browsers incomplete','Legacy 128 MiB limit and browsers without native stream file picker remain; detached streamed recovery verified separately']},null,2)+'\n');
 console.log('inventory:',files.length,'files;',files.reduce((a,f)=>a+f.bytes,0),'bytes;',apks.length,'development APKs;',notices.length,'license notices');

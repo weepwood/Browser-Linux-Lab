@@ -1,5 +1,5 @@
 import {offline} from './backup';
-import {DISK_BYTES} from './runtime';
+import {DISK_BYTES, type Runtime} from './runtime';
 const magic='BLLSTREAM2\n', BATCH=256, BLOCK=4096, MAX_BLOCKS=DISK_BYTES/BLOCK;
 const encoder=new TextEncoder();
 type Sink={write(data:Uint8Array<ArrayBuffer>):Promise<void>};
@@ -12,19 +12,26 @@ function number(b:Uint8Array,offset=0){return new DataView(b.buffer,b.byteOffset
 function record(k:number,v:Uint8Array){if(!Number.isSafeInteger(k)||k<0||k>=MAX_BLOCKS||!(v instanceof Uint8Array)||![0,BLOCK].includes(v.length))throw Error('Invalid sparse block');return concat(u32(k),u32(v.length),v)}
 const options=(name:string)=>({name,version:'v1'});
 export async function exportStream(name:string,sink:Sink,progress:Progress=()=>{}){
- return offline(async()=>{
- const {dataDiskStore}=await import('unkernel/web'),{store,identity}=dataDiskStore(DISK_BYTES,options(name));
+ return offline(()=>writeStream(name,sink,progress));
+}
+// Only the detached fault owner may bypass offline lock acquisition: it already holds the lock.
+export async function exportDetachedStream(runtime:Runtime,sink:Sink,progress:Progress=()=>{}){
+ const owner=runtime.kernel,name=runtime.diskName;
+ const check=()=>{if(!owner||runtime.kernel!==owner||runtime.diskName!==name||runtime.phase!=='ready'||!runtime.diskError||!runtime.faultDetached)throw Error('Detached recovery ownership lost')};
+ check();return writeStream(name,sink,progress,check);
+}
+async function writeStream(name:string,sink:Sink,progress:Progress,check=()=>{}){
+ check();const {dataDiskStore}=await import('unkernel/web'),{store,identity}=dataDiskStore(DISK_BYTES,options(name));
  try{
  const index=await store.open(identity,{onMismatch:'refuse',write:false});if(!index.initialized||index.mismatch)throw Error('No matching saved disk');
  const keys=[...index.keys].sort((a,b)=>a-b);if(keys.length>MAX_BLOCKS)throw Error('Too many blocks');
  // Format fixes geometry and ordered record count; SHA-256 chain binds all chunks.
  const header=concat(encoder.encode(magic),u32(MAX_BLOCKS),u32(keys.length));await sink.write(header);let chain=await digest(header);
- for(let i=0;i<keys.length;i+=BATCH){const subset=keys.slice(i,i+BATCH),blocks=await store.getBlocks(subset);
+ for(let i=0;i<keys.length;i+=BATCH){check();const subset=keys.slice(i,i+BATCH),blocks=await store.getBlocks(subset);
  const payload=concat(...subset.map(k=>{const b=blocks.get(k);if(!b)throw Error('Missing committed block');return record(k,b)}));
  const chunk=concat(u32(subset.length),u32(payload.length),payload);chain=await digest(concat(chain,chunk));await sink.write(chunk);await sink.write(chain);progress(Math.min(i+BATCH,keys.length),keys.length);
- }await sink.write(chain);return {blocks:keys.length};
+ }check();await sink.write(chain);check();return {blocks:keys.length};
  }finally{await store.close()}
- });
 }
 export async function restoreStream(file:Blob,progress:Progress=()=>{}){
  return offline(async()=>{
