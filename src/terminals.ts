@@ -10,7 +10,7 @@ export class Terminals{
  get count(){return this.sessions.size}
  fit(){if(this.current&&!this.parent.hidden&&this.parent.clientHeight>0)this.current.fit.fit()}
  theme(dark:boolean){for(const s of this.sessions.values())s.term.options.theme=this.colors(dark)}
- private colors(dark:boolean){return dark?{background:'#171a20',foreground:'#d7dce4',cursor:'#93c6a5'}:{background:'#f5f5f2',foreground:'#333',cursor:'#28654e'}}
+ private colors(dark:boolean){return dark?{background:'#191b1f',foreground:'#e1e3e7',cursor:'#9ac6ae'}:{background:'#f3f5f6',foreground:'#252932',cursor:'#286b50'}}
  async add(dark:boolean){
   if(this.sessions.size>=6)throw Error('Maximum six terminal sessions');
   const id=++this.seq,el=document.createElement('div');el.className='terminal-instance';this.parent.append(el);

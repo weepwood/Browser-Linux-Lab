@@ -5,7 +5,7 @@ const r=spawnSync(process.execPath,['node_modules/vite/bin/vite.js','build','--m
 await cp('public/pages-isolation.js','dist-pages/pages-isolation.js');
 await cp('public/favicon.svg','dist-pages/favicon.svg');
 await mkdir('dist-pages/licenses',{recursive:true});
-for(const p of ['monaco-editor','@xterm/xterm','@xterm/addon-fit','unkernel']){
+for(const p of ['monaco-editor','@xterm/xterm','@xterm/addon-fit','unkernel','lucide']){
  const base=join('node_modules',p);
  for(const name of await readdir(base)){if(!/^(license|notice|third-party)/i.test(name))continue;const src=join(base,name);if((await stat(src)).isFile())await cp(src,join('dist-pages/licenses',p.replaceAll('/','_')+'-'+name))}
 }

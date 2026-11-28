@@ -22,7 +22,7 @@ const files=[];
 async function walk(dir){for(const entry of (await readdir(dir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))){const p=join(dir,entry.name);if(entry.isDirectory())await walk(p);else if(entry.isFile()){const b=await readFile(p);files.push({path:p.slice(5),bytes:b.length,sha256:sha(b)})}}}
 await walk('dist');
 const notices=[];
-for(const name of ['unkernel','monaco-editor','@xterm/xterm','@xterm/addon-fit']){
+for(const name of ['unkernel','monaco-editor','@xterm/xterm','@xterm/addon-fit','lucide']){
  const base=join('node_modules',name),names=await readdir(base);
  for(const n of names.filter(n=>/^(license|third-party|notice)/i.test(n))){const p=join(base,n);if(!(await stat(p)).isFile())continue;const target=name.replaceAll('/','_')+'-'+n;await copyFile(p,join(out,target));notices.push({package:name,path:target})}
 }

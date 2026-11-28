@@ -11,16 +11,16 @@ test('real guest, PTY, editor, persistent restart and tab exclusion',async({page
  await expect(page.locator('#active-file')).toHaveText('hello.sh',{timeout:20000});
  await page.locator('#editor .monaco-editor').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText('printf "LAB_PERSIST_2026\\n"\nuname -m\n');await page.getByRole('button',{name:/Save/}).click();
  await expect(page.locator('#active-file')).toHaveText('hello.sh',{timeout:20000});
- await page.getByRole('button',{name:'▶ Run'}).click();await expect(page.locator('#output')).toContainText('LAB_PERSIST_2026',{timeout:20000});await expect(page.locator('#output')).toContainText('[exit 0]');
+ await page.getByRole('button',{name:'Run'}).click();await expect(page.locator('#output')).toContainText('LAB_PERSIST_2026',{timeout:20000});await expect(page.locator('#output')).toContainText('[exit 0]');
  await page.getByRole('button',{name:'Install C toolchain'}).click();
  await expect(page.locator('#output')).toContainText('tcc version',{timeout:90000});
  await page.getByRole('button',{name:'New file',exact:true}).click();await page.locator('#name').fill('main.c');await page.getByRole('button',{name:'Create',exact:true}).click();
  await expect(page.locator('#active-file')).toHaveText('main.c',{timeout:20000});
- await page.getByRole('button',{name:'▶ Run'}).click();await expect(page.locator('#output')).toContainText('Hello from Linux!',{timeout:30000});await expect(page.locator('#output')).toContainText('[exit 0]');
+ await page.getByRole('button',{name:'Run'}).click();await expect(page.locator('#output')).toContainText('Hello from Linux!',{timeout:30000});await expect(page.locator('#output')).toContainText('[exit 0]');
  await page.screenshot({path:'artifacts/workbench.png'});await page.getByRole('button',{name:'System information'}).click();await expect(page.locator('#stats')).toContainText('allocatedMiB');await page.screenshot({path:'artifacts/runtime.png'});await page.locator('#close-info').click();
  await page.getByRole('button',{name:'Toggle theme'}).click();await page.screenshot({path:'artifacts/light.png'});
- await page.getByRole('button',{name:'Shut down'}).click();await expect(page.locator('#status')).toHaveText('Idle',{timeout:40000});await page.reload();await page.getByRole('button',{name:'Start Linux'}).click();await expect(page.locator('#status')).toHaveText('Ready',{timeout:60000});await page.getByRole('button',{name:/hello.sh/}).click();await expect(page.locator('#active-file')).toHaveText('hello.sh');await page.getByRole('button',{name:'▶ Run'}).click();await expect(page.locator('#output')).toContainText('LAB_PERSIST_2026',{timeout:20000});await expect(page.locator('#output')).toContainText('[exit 0]');
- await page.getByRole('button',{name:/main.c/}).click();await page.getByRole('button',{name:'▶ Run'}).click();await expect(page.locator('#output')).toContainText('Hello from Linux!',{timeout:30000});await expect(page.locator('#output')).toContainText('[exit 0]');
+ await page.getByRole('button',{name:'Shut down'}).click();await expect(page.locator('#status')).toHaveText('Idle',{timeout:40000});await page.reload();await page.getByRole('button',{name:'Start Linux'}).click();await expect(page.locator('#status')).toHaveText('Ready',{timeout:60000});await page.getByRole('button',{name:/hello.sh/}).click();await expect(page.locator('#active-file')).toHaveText('hello.sh');await page.getByRole('button',{name:'Run'}).click();await expect(page.locator('#output')).toContainText('LAB_PERSIST_2026',{timeout:20000});await expect(page.locator('#output')).toContainText('[exit 0]');
+ await page.getByRole('button',{name:/main.c/}).click();await page.getByRole('button',{name:'Run'}).click();await expect(page.locator('#output')).toContainText('Hello from Linux!',{timeout:30000});await expect(page.locator('#output')).toContainText('[exit 0]');
  await page.getByRole('button',{name:'Shut down'}).click();await expect(page.locator('#status')).toHaveText('Idle',{timeout:40000});
  expect(errors).toEqual([]);
 });
@@ -38,6 +38,6 @@ test('workbench motion, reduced motion, narrow viewport and file protection',asy
  await page.getByRole('button',{name:'Start Linux'}).click();await expect(page.locator('#status')).toHaveText('Ready',{timeout:60000});
  await page.getByRole('button',{name:'New file',exact:true}).click();await page.locator('#name').fill('../unsafe');await page.getByRole('button',{name:'Create',exact:true}).click();await expect(page.locator('#toast')).toContainText('ASCII');await page.locator('#name').fill('protected.sh');await page.getByRole('button',{name:'Create',exact:true}).click();await expect(page.locator('#active-file')).toHaveText('protected.sh');
  await page.getByRole('button',{name:'New file',exact:true}).click();await page.locator('#name').fill('protected.sh');await page.getByRole('button',{name:'Create',exact:true}).click();await expect(page.locator('#toast')).toBeVisible();await expect(page.locator('#new-dialog')).toBeVisible();await page.locator('#cancel-new').click();
- await page.getByRole('button',{name:'▶ Run'}).click();await expect(page.locator('#output')).toContainText('Hello from Linux!');await expect(page.locator('#output')).toContainText('[exit 0]');
+ await page.getByRole('button',{name:'Run'}).click();await expect(page.locator('#output')).toContainText('Hello from Linux!');await expect(page.locator('#output')).toContainText('[exit 0]');
  await page.getByRole('button',{name:'Shut down'}).click();await expect(page.locator('#status')).toHaveText('Idle',{timeout:40000});
 });
