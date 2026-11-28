@@ -1,15 +1,15 @@
 import {test,expect} from '@playwright/test';
 test('settings cache cleanup protects Linux disks and unrelated cache entries',async({page})=>{
  test.setTimeout(90000);await page.goto('/');await page.emulateMedia({reducedMotion:'reduce'});
- await page.locator('#dock-settings').click();await expect(page.locator('#settings-tab-general')).toHaveAttribute('aria-selected','true');
+ await page.locator('#settings-toggle').click();await expect(page.locator('#settings-tab-general')).toHaveAttribute('aria-selected','true');
  await page.locator('#settings-tab-cache').click();await expect(page.locator('#cache-origin')).not.toHaveText('—');await page.locator('#settings-min').click();
  await page.locator('#start').click();await expect(page.locator('#status')).toHaveAttribute('data-phase','ready',{timeout:60000});await expect(page.locator('#stop')).toBeEnabled();
  await page.locator('#new').click();await page.locator('#name').fill('cache-proof.sh');await page.getByRole('button',{name:'Create',exact:true}).click();await expect(page.locator('#new-dialog')).toBeHidden();
  await page.locator('#run').click();await expect(page.locator('#output')).toContainText('[exit 0]');await expect(page.locator('#stop')).toBeEnabled();
- await page.locator('#dock-settings').click();await page.locator('#settings-tab-cache').click();await expect(page.locator('#cache-clear')).toBeDisabled();await page.locator('#settings-min').click();
+ await page.locator('#settings-toggle').click();await page.locator('#settings-tab-cache').click();await expect(page.locator('#cache-clear')).toBeDisabled();await page.locator('#settings-min').click();
  await page.locator('#stop').click();await expect(page.locator('#status')).toHaveAttribute('data-phase','idle',{timeout:40000});
  await page.evaluate(async()=>{const own=await caches.open('bll-pinned-alpine-v1:/');await own.put(new URL('local-verified-alpine.erofs',location.origin+'/'),new Response(new Uint8Array(2048)));await own.put('/unrelated-entry',new Response('keep me'));const other=await caches.open('other-app');await other.put('/keep',new Response('keep'));localStorage.setItem('unrelated-setting','keep');});
- await page.locator('#dock-settings').click();await page.locator('#settings-tab-cache').click();await expect(page.locator('#cache-image')).toHaveText('2.0 KiB');
+ await page.locator('#settings-toggle').click();await page.locator('#settings-tab-cache').click();await expect(page.locator('#cache-image')).toHaveText('2.0 KiB');
  await page.screenshot({path:'artifacts/settings-cache-before.png'});page.once('dialog',d=>d.accept());await page.locator('#cache-clear').click();await expect(page.locator('#cache-status')).toContainText('Cache cleared');await expect(page.locator('#cache-image')).toHaveText('0 B');
  expect(await page.evaluate(async()=>({other:await(await(await caches.open('other-app')).match('/keep'))?.text(),same:await(await(await caches.open('bll-pinned-alpine-v1:/')).match('/unrelated-entry'))?.text(),preference:localStorage.getItem('unrelated-setting'),disk:(await indexedDB.databases()).some(d=>d.name==='kwdisk:browser-linux-lab-v1')}))).toEqual({other:'keep',same:'keep me',preference:'keep',disk:true});
  await page.screenshot({path:'artifacts/settings-cache-after.png'});await page.locator('#settings-min').click();await page.reload();await page.locator('#start').click();await expect(page.locator('#status')).toHaveAttribute('data-phase','ready',{timeout:60000});await page.locator('#files').getByTitle('cache-proof.sh').click();await page.locator('#run').click();await expect(page.locator('#output')).toContainText('[exit 0]');await page.locator('#stop').click();await expect(page.locator('#status')).toHaveAttribute('data-phase','idle',{timeout:40000});

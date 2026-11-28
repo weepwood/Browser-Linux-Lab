@@ -64,10 +64,10 @@ test('deep guest networking and system experiments',async({page})=>{
  for(const [title,expected] of items){await page.locator('#demos').click();await page.locator('#labs').click();await page.locator('#lab-list button').filter({hasText:title}).click();await expect(page.locator('#lab-dialog')).toBeHidden();await page.locator('#run').click();await expect(page.locator('#output')).toContainText(/\[exit /,{timeout:35000});const out=await page.locator('#output').innerText();console.log(title+': '+out);if(!out.includes(expected)||!out.includes('[exit 0]'))failures.push(title+' '+out);}
  await page.screenshot({path:'artifacts/round4-syscalls.png'});await halt(page);expect(failures).toEqual([]);
 });
-test('registered desktop windows, spring reversal, resize, snap preview, dock and editor lazy loading',async({page})=>{
+test('registered desktop windows, spring reversal, resize, snap preview, contextual controls and editor lazy loading',async({page})=>{
  const resources:string[]=[];page.on('request',r=>resources.push(r.url()));await page.goto('/');
  await expect(page.locator('#start')).toBeVisible();expect(resources.some(r=>r.includes('editor-module-'))).toBe(false);
- await page.locator('#dock-history').click();await expect(page.locator('#history-window')).toBeVisible();
+ await page.locator('#history-toggle').click();await expect(page.locator('#history-window')).toBeVisible();
  await page.waitForTimeout(750);
  const w=page.locator('#history-window'),r=await w.boundingBox();expect(r).not.toBeNull();
  const h=w.locator('.window-resize'),hr=await h.boundingBox();expect(hr).not.toBeNull();
@@ -75,11 +75,11 @@ test('registered desktop windows, spring reversal, resize, snap preview, dock an
  expect((await w.boundingBox())!.width).toBeGreaterThan(r!.width+30);
  const title=w.locator('.dialog-head'),tr=await title.boundingBox();await page.mouse.move(tr!.x+60,tr!.y+15);await page.mouse.down();await page.mouse.move(15,150,{steps:8});await expect(page.locator('.window-snap-preview')).toBeVisible();await page.screenshot({path:'artifacts/round4-snap.png'});await page.mouse.up();await expect(page.locator('.window-snap-preview')).toBeHidden();
  await page.waitForTimeout(750);expect((await w.boundingBox())!.x).toBeCloseTo(54,0);
- await page.locator('#dock-system').click();await expect(page.locator('#info')).toBeVisible();await page.waitForTimeout(750);
+ await page.locator('#runtime-toggle').click();await expect(page.locator('#info')).toBeVisible();await page.waitForTimeout(750);
  expect(Number(await page.locator('#info').evaluate(e=>getComputedStyle(e).zIndex))).toBeGreaterThan(Number(await w.evaluate(e=>getComputedStyle(e).zIndex)));
- await page.locator('#dock-system').click();await page.waitForTimeout(70);await page.locator('#dock-system').click();await expect(page.locator('#info')).toBeVisible();await page.waitForTimeout(750);
+ await page.locator('#runtime-toggle').click();await page.waitForTimeout(70);await page.locator('#runtime-toggle').click();await expect(page.locator('#info')).toBeVisible();await page.waitForTimeout(750);
  await page.screenshot({path:'artifacts/round4-desktop.png'});
- await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#dock-system').click();await expect(page.locator('#info')).toBeHidden();await page.locator('#dock-history').click();await expect(w).toBeHidden();
+ await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#runtime-toggle').click();await expect(page.locator('#info')).toBeHidden();await page.locator('#history-toggle').click();await expect(w).toBeHidden();
  await page.locator('#start').click();await expect(page.locator('#status')).toHaveText('Ready',{timeout:60000});expect(resources.some(r=>r.includes('editor-module-'))).toBe(false);
  await create(page,'new','lazy.sh');await expect(page.locator('.monaco-editor').first()).toBeVisible();expect(resources.some(r=>r.includes('editor-module-'))).toBe(true);
  await halt(page);

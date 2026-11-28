@@ -11,11 +11,11 @@ test('curriculum covers 22 lessons, active recall, live Guest network and packet
  await page.locator('#stop').click();await expect(page.locator('#status')).toHaveText('Idle',{timeout:40000});
 });
 test('batch dirty export preserves two independent file buffers and remembered window geometry',async({page})=>{
- await page.goto('/');await page.locator('#dock-history').click();await page.waitForTimeout(700);
+ await page.goto('/');await page.locator('#history-toggle').click();await page.waitForTimeout(700);
  const title=page.locator('#history-window .dialog-head'),r=(await title.boundingBox())!;
  await page.mouse.move(r.x+50,r.y+15);await page.mouse.down();await page.mouse.move(r.x+130,r.y+75,{steps:5});await page.mouse.up();
  const box=(await page.locator('#history-window').boundingBox())!;
- await page.locator('#history-min').click();await expect(page.locator('#history-window')).toBeHidden();await page.reload();await page.locator('#dock-history').click();await page.waitForTimeout(700);
+ await page.locator('#history-min').click();await expect(page.locator('#history-window')).toBeHidden();await page.reload();await page.locator('#history-toggle').click();await page.waitForTimeout(700);
  expect((await page.locator('#history-window').boundingBox())!.x).toBeCloseTo(box.x,0);await page.locator('#history-min').click();await expect(page.locator('#history-window')).toBeHidden();
  await page.locator('#start').click();await expect(page.locator('#status')).toHaveText('Ready',{timeout:60000});
  for(const n of ['a.sh','b.sh']){await page.locator('#new').click();await page.locator('#name').fill(n);await page.getByRole('button',{name:'Create',exact:true}).click();await expect(page.locator('#new-dialog')).toBeHidden();await page.locator('#editor .monaco-editor').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText('echo '+n+'\\n')}

@@ -53,7 +53,7 @@ export class FloatingWindow{
  }
  setLayer(n:number){this.el.style.zIndex=String(n)}
  private remember(){if(!this.shown||this.frame||innerWidth<700||this.snapped)return;const r=rect(this.el.getBoundingClientRect());try{localStorage.setItem('lab-window-v1:'+this.id,JSON.stringify(r.slice(0,4)))}catch{}}
- private loadGeometry(){if(innerWidth<700)return;let r:number[]|undefined;try{const parsed=JSON.parse(localStorage.getItem('lab-window-v1:'+this.id)||'null');if(Array.isArray(parsed)&&parsed.length===4&&parsed.every(Number.isFinite))r=parsed}catch{}const b=bounds();const w=clamp(r?.[2]??(this.id==='settings'?600:470),260,b.w),h=clamp(r?.[3]??(this.id==='settings'?460:300),160,b.h);this.place([clamp(r?.[0]??(b.x+(b.w-w)/2),b.x,b.x+b.w-w),clamp(r?.[1]??(b.y+(b.h-h)/2),b.y,b.y+b.h-h),w,h,1])}
+ private loadGeometry(){if(innerWidth<700){const w=Math.max(1,Math.min(600,innerWidth-24)),h=Math.max(1,Math.min(this.id==='settings'?520:300,innerHeight-80));this.place([(innerWidth-w)/2,Math.max(0,Math.min(58,(innerHeight-h)/2)),w,h,1]);return}let r:number[]|undefined;try{const parsed=JSON.parse(localStorage.getItem('lab-window-v1:'+this.id)||'null');if(Array.isArray(parsed)&&parsed.length===4&&parsed.every(Number.isFinite))r=parsed}catch{}const b=bounds();const w=clamp(r?.[2]??(this.id==='settings'?600:470),260,b.w),h=clamp(r?.[3]??(this.id==='settings'?460:300),160,b.h);this.place([clamp(r?.[0]??(b.x+(b.w-w)/2),b.x,b.x+b.w-w),clamp(r?.[1]??(b.y+(b.h-h)/2),b.y,b.y+b.h-h),w,h,1])}
  private place(r:Rect){Object.assign(this.el.style,{left:r[0]+'px',top:r[1]+'px',width:r[2]+'px',height:r[3]+'px',margin:'0',right:'auto',bottom:'auto'})}
  private stopMotion(){this.mesh?.remove();this.mesh=undefined;this.meshRefused=false;if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;this.position=undefined;this.target=undefined;this.base=undefined;this.velocity=[0,0,0,0,0];this.el.style.transform='';this.el.style.opacity='';this.el.style.clipPath='';this.el.style.visibility=''}
  private render(){if(!this.position||!this.base)return;const p=this.position,b=this.base;this.el.style.transform='translate('+(p[0]-b[0])+'px,'+(p[1]-b[1])+'px) scale('+Math.max(.02,p[2]/b[2])+','+Math.max(.02,p[3]/b[3])+')';this.el.style.opacity=String(clamp(p[4],0,1));
@@ -86,25 +86,16 @@ export class FloatingWindow{
  show(){
   if(this.shown){this.raise();return}
   const from=this.position?.slice() as Rect|undefined??rect(this.tile.getBoundingClientRect(),0);
-  this.el.style.transform='';this.el.style.opacity='';if(!this.el.open){this.el.show();if(!this.snapped)this.loadGeometry()}
+  this.el.style.transform='';this.el.style.opacity='';if(!this.el.open){this.el.show();if(!this.snapped||innerWidth<700)this.loadGeometry()}
   this.shown=true;this.raise();this.el.inert=false;this.tile.setAttribute('aria-pressed','true');const base=rect(this.el.getBoundingClientRect());
   this.retarget(from,base,base)
  }
- hide(){if(!this.shown)return;this.remember();const from=this.position?.slice() as Rect|undefined??rect(this.el.getBoundingClientRect());
-  this.shown=false;this.el.inert=true;this.tile.setAttribute('aria-pressed','false');this.tile.focus();this.el.style.transform='';this.el.style.opacity='';
-  const base=rect(this.el.getBoundingClientRect()),to=rect(this.tile.getBoundingClientRect(),0);this.retarget(from,to,base)
+ hide(restoreFocus=true){if(!this.shown)return;this.remember();const from=this.position?.slice() as Rect|undefined??rect(this.el.getBoundingClientRect());
+  this.shown=false;this.el.inert=true;this.tile.setAttribute('aria-pressed','false');if(restoreFocus&&this.tile.getClientRects().length)this.tile.focus();this.el.style.transform='';this.el.style.opacity='';
+  const base=rect(this.el.getBoundingClientRect()),to=rect(this.tile.getBoundingClientRect(),0);if(!to[2]||!to[3]){this.finish();return}this.retarget(from,to,base)
  }
  toggle(){this.shown?this.hide():this.show()}
  snap(side:'left'|'right'){if(!this.shown||innerWidth<700)return;if(!this.snapped)this.restore=rect(this.el.getBoundingClientRect());this.maximized=false;this.snapped=side;this.geometry(snapRect(side))}
  maximize(){if(!this.shown||innerWidth<700)return;if(!this.maximized){if(!this.snapped)this.restore=rect(this.el.getBoundingClientRect());this.maximized=true;this.snapped='max';this.geometry(snapRect('max'))}else{this.maximized=false;this.snapped=undefined;if(this.restore)this.geometry(this.restore)}}
  onViewport(){if(!this.el.open)return;if(this.snapped&&innerWidth>=700){this.geometry(snapRect(this.snapped));return}if(!this.shown){this.finish();return}const r=rect(this.el.getBoundingClientRect());this.stopMotion();this.place([clamp(r[0],0,innerWidth-Math.min(r[2],innerWidth-24)),clamp(r[1],0,innerHeight-86),Math.min(r[2],innerWidth-24),Math.min(r[3],innerHeight-70),1])}
-}
-export function magnifyDock(dock:HTMLElement){
- const buttons=Array.from(dock.querySelectorAll<HTMLButtonElement>('button'));
- const states=buttons.map(b=>({b,x:1,v:0,target:1}));let raf=0,last=0;
- const tick=(now:number)=>{if(reduced()){for(const s of states){s.x=s.target=1;s.v=0;s.b.style.removeProperty('--dock-scale')}raf=0;return}const dt=Math.min(.032,(now-last)/1000);last=now;let moving=false;for(const s of states){s.v+=(300*(s.target-s.x)-32*s.v)*dt;s.x+=s.v*dt;if(Math.abs(s.target-s.x)<.001&&Math.abs(s.v)<.01){s.x=s.target;s.v=0}else moving=true;s.b.style.setProperty('--dock-scale',String(s.x))}raf=moving?requestAnimationFrame(tick):0};
- const start=()=>{if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}};
- const reset=()=>{for(const s of states)s.target=1;start()};
- dock.addEventListener('pointermove',e=>{if(reduced()||e.pointerType==='touch'){reset();return}const r=dock.getBoundingClientRect();for(const s of states){const d=Math.abs(e.clientX-(r.left+s.b.offsetLeft+s.b.offsetWidth/2));s.target=1+.23*Math.exp(-Math.pow(d/75,2))}start()});
- dock.addEventListener('pointerleave',reset);
 }
