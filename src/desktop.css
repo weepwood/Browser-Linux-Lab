@@ -60,3 +60,25 @@
 #sidebar .side-bottom{max-height:55%;overflow:auto}
 .demo-links{display:flex;flex-wrap:wrap;gap:6px;padding-top:12px}.demo-links button{border:1px solid var(--line);font-size:12px}
 .demo-evidence{font-size:11px;line-height:1.5}.demo-evidence span{color:var(--muted)}.demo-card .demo-result{flex:none;font-size:11px}.demo-result[data-result=passed]{color:var(--accent)}.demo-result[data-result=failed]{color:#d99187}.demo-source{font-size:11px;color:var(--muted)}.demo-source summary{cursor:pointer}.demo-source pre{font:11px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:5px;color:var(--text)}
+.research-dialog{width:min(1100px,calc(100vw - 28px));max-height:85dvh;overflow:auto}
+.research-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.research-actions input{width:100px}.research-actions input,.research-actions select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:6px}
+.research-actions button:not(.primary){border:1px solid var(--line)}
+.observer-layout{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.25fr);gap:12px}
+#process-tree,#process-detail{border:1px solid var(--line);border-radius:7px;min-height:180px;max-height:370px;overflow:auto;background:var(--bg)}
+#process-detail{padding:12px;font-size:12px}#process-detail h3{font-size:12px;color:var(--muted);margin:12px 0 6px}
+#process-detail pre,#parameter-result{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 monospace}
+.process-row{display:grid;grid-template-columns:minmax(100px,1fr) 45px 36px 36px 75px;gap:6px;align-items:center;text-align:left;width:100%;font-size:11px;padding:7px 8px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.process-row span:first-child{overflow:hidden;text-overflow:ellipsis}.process-head{position:sticky;top:0;background:var(--surface);color:var(--muted)}
+.fd-row{display:grid;grid-template-columns:30px 20px minmax(0,1fr);gap:5px;overflow-wrap:anywhere;padding:4px;border-bottom:1px solid var(--line)}
+.memory-row{font:11px/1.5 monospace}.sample-track{display:flex;gap:4px;overflow:auto}.sample-track>div{flex:1;min-width:80px;border:1px solid var(--line);border-radius:6px;padding:8px;display:grid;gap:4px}.sample-track strong{color:var(--accent)}.sample-track small{font-size:10px;color:var(--muted)}
+.research-section{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}.bench-row{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid var(--line);font-size:12px}.bench-row strong{font-variant-numeric:tabular-nums}
+#project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.observer-layout,#project-grid{grid-template-columns:1fr}.research-dialog{max-height:90dvh}.process-row{grid-template-columns:minmax(80px,1fr) 35px 30px 30px 65px}}
+.topology-node{cursor:grab;touch-action:none}.topology-node:active{cursor:grabbing}.topology-node:focus-visible rect{stroke-width:3}
+/* Dense IDE navigation: keep action rails and toolbars accessible on smaller displays. */
+.rail{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}.rail button{flex:none}
+.research-dialog .dialog-head{position:sticky;top:-16px;z-index:2;background:var(--surface);padding-top:8px;padding-bottom:9px}
+#project-grid .demo-card>button{align-self:flex-start;border:1px solid var(--line);color:var(--accent)}
+.map-region{padding:6px 0;border-bottom:1px solid var(--line);display:grid;gap:4px}.map-region>div:first-child{display:flex;gap:8px;align-items:center}.map-region>div:first-child span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.map-region small{color:var(--muted);overflow-wrap:anywhere;font-size:10px}.map-track{height:5px;background:var(--selected);border-radius:3px;overflow:hidden}.map-track>div{height:100%;background:var(--accent);opacity:.8}
+@media(prefers-reduced-motion:reduce){.research-dialog{animation:none}.topology-node{scroll-behavior:auto}}

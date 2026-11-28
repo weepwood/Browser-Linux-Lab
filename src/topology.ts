@@ -26,7 +26,7 @@ export async function runTopology(runtime:Runtime,t:Topology){
   script.push('ip link add blla'+i+' type veth peer name bllb'+i,'ip link set blla'+i+' netns "$p'+t.nodes.indexOf(l.a)+'"','ip link set bllb'+i+' netns "$p'+t.nodes.indexOf(l.b)+'"',ns(l.a,'ip addr add 10.79.'+l.subnet+'.1/24 dev blla'+i),ns(l.b,'ip addr add 10.79.'+l.subnet+'.2/24 dev bllb'+i),ns(l.a,'ip link set blla'+i+' up'),ns(l.b,'ip link set bllb'+i+' up'))
  }
  for(const r of t.routes)script.push(ns(r.node,'ip route add 10.79.'+r.subnet+'.0/24 via '+r.via));
- for(const n of t.nodes)script.push('echo "NODE '+n+'"',ns(n,'ip addr show'),ns(n,'ip route show'));
+ for(const n of t.nodes)script.push('echo "NODE '+n+'"',ns(n,'ip addr show'),ns(n,'ip route show'),'echo ROUTE_LOOKUP_'+n,ns(n,'ip route get '+t.ping.to)+' || true');
  const from=t.ping.from;
  script.push('cap=$(mktemp /tmp/bll-pcap.XXXXXX)','trap \'rm -f "$cap"; cleanup\' EXIT INT TERM',ns(from,'timeout 8 tcpdump -U -i any -c 2 -w "$cap" icmp')+' >/dev/null 2>&1 &','capture=$!','sleep 0.4',ns(from,'ping -c 1 -W 2 '+t.ping.to),'wait "$capture"','echo PCAP_BEGIN','base64 "$cap"','echo PCAP_END');
  const r=await runtime.exec('unshare',['-n','sh','-c',script.join('\n')],{timeout:20000,maxBuffer:256*1024});if(r.exitCode!==0)throw Error(r.stderr+'\n'+r.stdout);

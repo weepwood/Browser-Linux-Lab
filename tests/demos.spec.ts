@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('demo gallery runs real dependency-free examples without overwriting user files',async({page})=>{
  test.setTimeout(200000);await page.goto('/');await page.locator('#welcome-demos').click();
- await expect(page.locator('.demo-card')).toHaveCount(10);await page.locator('[data-demo=system] summary').click();await expect(page.locator('[data-demo=system] pre')).toContainText('uname -a');await page.locator('[data-demo=system] summary').click();
+ await expect(page.locator('#demo-grid .demo-card')).toHaveCount(10);await page.locator('[data-demo=system] summary').click();await expect(page.locator('[data-demo=system] pre')).toContainText('uname -a');await page.locator('[data-demo=system] summary').click();
  await expect(page.locator('[data-demo=system] [data-demo-action=run]')).toBeDisabled();
  await page.locator('#demo-start').click();await expect(page.locator('#status')).toHaveAttribute('data-phase','ready',{timeout:60000});
  await page.locator('#demos').click();await expect(page.locator('[data-demo=system] [data-demo-action=run]')).toBeEnabled();await expect(page.locator('[data-demo=c-thread] [data-demo-action=run]')).toBeDisabled();

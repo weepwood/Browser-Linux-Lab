@@ -2,18 +2,28 @@ import {tr,chinese} from './i18n';
 import {example,validateTopology,type Topology} from './topology';
 const ns='http://www.w3.org/2000/svg';
 const svg=<K extends keyof SVGElementTagNameMap>(tag:K,attrs:Record<string,string|number>)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el};
+const layout=new Map<string,{x:number;y:number}>();
 export function topologyGraph(t:Topology,root:HTMLElement,observed=false){
  root.replaceChildren();const label=document.createElement('p');label.className='muted';label.textContent=tr(observed?'Observed experiment configuration · routes and ICMP verified':'Draft topology · not yet executed');root.append(label);
  const image=svg('svg',{viewBox:'0 0 680 240',role:'img','aria-label':'Network topology'});
- const pos=new Map(t.nodes.map((n,i)=>{const angle=-Math.PI/2+i*2*Math.PI/t.nodes.length;return [n,{x:340+240*Math.cos(angle),y:120+75*Math.sin(angle)}]}));
- for(const l of t.links){const a=pos.get(l.a),b=pos.get(l.b);if(!a||!b)continue;
-  image.append(svg('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'currentColor','stroke-opacity':'.45','stroke-width':1.5}));
-  const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
-  const rect=svg('rect',{x:x-56,y:y-11,width:112,height:22,rx:5,fill:'var(--surface)',stroke:'var(--line)'});
-  const text=svg('text',{x,y:y+4,'text-anchor':'middle',fill:'var(--text)','font-size':11});text.textContent='10.79.'+l.subnet+'.0/24';image.append(rect,text)
- }
- for(const [name,p] of pos){const g=svg('g',{}),box=svg('rect',{x:p.x-50,y:p.y-20,width:100,height:40,rx:8,fill:'var(--surface)',stroke:'var(--accent)'});
- const text=svg('text',{x:p.x,y:p.y+4,'text-anchor':'middle',fill:'var(--text)','font-size':13});text.textContent=name;g.append(box,text);image.append(g)}
+ const pos=new Map(t.nodes.map((n,i)=>{const angle=-Math.PI/2+i*2*Math.PI/t.nodes.length;return [n,layout.get(n)??{x:340+240*Math.cos(angle),y:120+75*Math.sin(angle)}]}));
+ const edges:{link:Topology['links'][number];line:SVGLineElement;rect:SVGRectElement;text:SVGTextElement}[]=[];
+ const groups=new Map<string,SVGGElement>();
+ function draw(){for(const e of edges){const a=pos.get(e.link.a)!,b=pos.get(e.link.b)!,x=(a.x+b.x)/2,y=(a.y+b.y)/2;for(const [k,v] of Object.entries({x1:a.x,y1:a.y,x2:b.x,y2:b.y}))e.line.setAttribute(k,String(v));e.rect.setAttribute('x',String(x-56));e.rect.setAttribute('y',String(y-11));e.text.setAttribute('x',String(x));e.text.setAttribute('y',String(y+4))}for(const [name,g] of groups){const p=pos.get(name)!;g.setAttribute('transform','translate('+p.x+' '+p.y+')')}}
+ for(const link of t.links){const line=svg('line',{stroke:'currentColor','stroke-opacity':'.45','stroke-width':1.5}),rect=svg('rect',{width:112,height:22,rx:5,fill:'var(--surface)',stroke:'var(--line)'}),text=svg('text',{'text-anchor':'middle',fill:'var(--text)','font-size':11});text.textContent='10.79.'+link.subnet+'.0/24';image.append(line,rect,text);edges.push({link,line,rect,text})}
+ for(const name of t.nodes){const g=svg('g',{'data-node':name}),box=svg('rect',{x:-50,y:-20,width:100,height:40,rx:8,fill:'var(--surface)',stroke:'var(--accent)'}),text=svg('text',{x:0,y:4,'text-anchor':'middle',fill:'var(--text)','font-size':13});text.textContent=name;g.append(box,text);image.append(g);groups.set(name,g);
+ if(!observed){g.setAttribute('tabindex','0');g.setAttribute('aria-label',name+' · drag or arrow keys');g.classList.add('topology-node');
+ const move=(x:number,y:number)=>{const p={x:Math.max(55,Math.min(625,x)),y:Math.max(24,Math.min(216,y))};pos.set(name,p);layout.set(name,p);draw()};
+ let pointer:number|undefined;g.addEventListener('pointerdown',e=>{pointer=e.pointerId;g.setPointerCapture(e.pointerId);e.preventDefault()});g.addEventListener('pointermove',e=>{if(pointer!==e.pointerId)return;const matrix=image.getScreenCTM();if(matrix){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());move(p.x,p.y)}});for(const event of ['pointerup','pointercancel','lostpointercapture'])g.addEventListener(event,()=>pointer=undefined);
+ g.addEventListener('keydown',e=>{const p=pos.get(name)!;const delta:Record<string,number[]>={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]};const d=delta[e.key];if(d){e.preventDefault();move(p.x+d[0],p.y+d[1])}})
+ }}
+ draw();
+ if(observed){const target=t.links.find(l=>t.ping.to==='10.79.'+l.subnet+'.1'||t.ping.to==='10.79.'+l.subnet+'.2');const destination=target&&(t.ping.to.endsWith('.1')?target.a:target.b);const a=pos.get(t.ping.from),b=destination&&pos.get(destination);
+ if(a&&b){const note=document.createElement('p');note.className='muted';note.textContent='ICMP 请求/应答端点示意 · 捕获于源节点，不代表逐跳抓包';root.append(note);
+ const path=svg('path',{d:'M '+a.x+' '+a.y+' Q 340 30 '+b.x+' '+b.y,fill:'none',stroke:'var(--accent)','stroke-dasharray':'5 4','stroke-opacity':'.7'});image.append(path);
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const dot=svg('circle',{r:5,fill:'var(--accent)'}),motion=svg('animateMotion',{dur:'1.5s',path:path.getAttribute('d')!,repeatCount:1,fill:'freeze'});dot.append(motion);image.append(dot)}
+ }}
+
  root.append(image)
 }
 export function bindTopologyEditor(root:HTMLElement,input:HTMLTextAreaElement){

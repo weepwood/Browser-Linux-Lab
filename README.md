@@ -88,3 +88,7 @@ Unkernel：https://github.com/pithings/unkernel；SDK MIT、内核 GPL 等按包
 ## 演示中心
 
 欢迎页及左侧播放图标均可打开演示中心。无需启动 Linux 即可预览源码，启动后支持创建独立目录或创建并运行；六个 Shell 演示无需额外工具链，四个 C 演示需编译器。每次创建独立目录，不覆盖用户文件；预期输出与实际运行状态分开显示。另有网络实验室、Python HTTP 预览和完整 22 项系统课程入口。参见 [演示专项验收](docs/acceptance-demos.md)。
+
+## 交互式实验室
+
+系统观察器读取真实 Guest 进程、线程、内存映射、文件描述符和调度采样；性能工作台运行实际 C 微基准。演示中心新增六个 Python 项目模板及两个可调参数的 C 实验。网络拓扑支持拖动、键盘移动、路由查询与扩展 PCAP 字段，数据包动画为实际捕获端点示意，不是逐跳追踪。详见 [专项验收](docs/acceptance-interactive-lab.md)。
