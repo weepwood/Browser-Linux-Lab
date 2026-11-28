@@ -9,7 +9,7 @@ test('real guest, PTY, editor, persistent restart and tab exclusion',async({page
  const tab=await context.newPage();await tab.goto('/');await tab.getByRole('button',{name:'Start Linux'}).click();await expect(tab.locator('#status')).toHaveText('Error',{timeout:30000});await expect(tab.locator('#detail')).toContainText('another tab');await tab.close();
  await page.getByRole('button',{name:'New file',exact:true}).click();await page.locator('#name').fill('hello.sh');await page.getByRole('button',{name:'Create',exact:true}).click();
  await expect(page.locator('#active-file')).toHaveText('hello.sh',{timeout:20000});
- await page.locator('.monaco-editor').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText('printf "LAB_PERSIST_2026\\n"\nuname -m\n');await page.getByRole('button',{name:/Save/}).click();
+ await page.locator('#editor .monaco-editor').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText('printf "LAB_PERSIST_2026\\n"\nuname -m\n');await page.getByRole('button',{name:/Save/}).click();
  await expect(page.locator('#active-file')).toHaveText('hello.sh',{timeout:20000});
  await page.getByRole('button',{name:'▶ Run'}).click();await expect(page.locator('#output')).toContainText('LAB_PERSIST_2026',{timeout:20000});await expect(page.locator('#output')).toContainText('[exit 0]');
  await page.getByRole('button',{name:'Install C toolchain'}).click();
