@@ -270,7 +270,7 @@ const historyWindow=desktop.register('history',$<HTMLDialogElement>('history-win
 btn('history-toggle').onclick=()=>historyWindow.toggle();btn('history-min').onclick=()=>historyWindow.hide();btn('history-max').onclick=()=>historyWindow.maximize();btn('history-snap').onclick=()=>historyWindow.snap('right');
 const settings=bindSettings();
 function openSettings(tab:string){renderProfiles();settings.select(tab);settingsWindow.show();void settings.usage()}
-btn('settings-toggle').onclick=()=>{if($('settings-window').matches('[open]:not([inert])'))settingsWindow.hide();else openSettings('general')};btn('settings-min').onclick=()=>settingsWindow.hide();
+btn('settings-toggle').onclick=()=>{if($('settings-window').matches('[open]:not([inert])'))settingsWindow.hide();else if($<HTMLDialogElement>('settings-window').open)settingsWindow.show();else openSettings('general')};btn('settings-min').onclick=()=>settingsWindow.hide();
 btn('open-recovery').onclick=()=>openSettings('recovery');
 btn('cache-clear').onclick=()=>{if(busy||runtime.kernel||!['idle','error'].includes(runtime.phase)||anyDirty())return;
  if(!confirm(bi('清理已记住的镜像及当前页面的 APK 选择？不会删除 Linux 磁盘或源码。','Clear remembered image and APK selections? Linux disks and source files are preserved.')))return;

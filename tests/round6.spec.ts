@@ -23,9 +23,21 @@ test('Chinese curriculum records explicit review and runs independent source var
  await page.locator('#course').click();await page.locator('.course-item').filter({hasText:'Threads · mutex'}).click();await expect(page.locator('#course-detail')).toContainText('count=500');await page.waitForTimeout(200);await page.screenshot({path:'artifacts/round6/course-zh.png'});await page.locator('#workspace-home').click();
  await page.locator('#stop').click();await expect(page.locator('#status')).toHaveText('Idle',{timeout:40000});
 });
-test('Genie content mesh deforms strips, reverses and releases resources',async({page})=>{
- await page.goto('/');await page.locator('#settings-toggle').click();await expect(page.locator('.genie-mesh')).toHaveCount(1);await expect(page.locator('.genie-mesh')).toHaveAttribute('data-genie-strips','24');
- const result=await page.locator('.genie-mesh').evaluate(el=>({rows:el.children.length,transforms:[...el.children].map(x=>(x as HTMLElement).style.transform),ids:el.querySelectorAll('[id]').length,icons:el.querySelectorAll('svg').length,unsafe:el.querySelectorAll('svg use,svg foreignObject,svg image,svg script,[href],[onload]').length,text:el.textContent?.includes('Workspace preferences')}));expect(result.rows).toBe(24);expect(new Set(result.transforms).size).toBe(24);expect(result.ids).toBe(0);expect(result.icons).toBeGreaterThan(0);expect(result.unsafe).toBe(0);expect(result.text).toBe(true);expect(await page.locator('#settings-window').evaluate(el=>getComputedStyle(el).visibility)).toBe('hidden');
- await page.waitForTimeout(100);await page.screenshot({path:'artifacts/round6/genie.png'});await page.locator('#settings-toggle').click();await page.waitForTimeout(80);await page.locator('#settings-toggle').click();await expect(page.locator('.genie-mesh')).toHaveCount(0,{timeout:4000});await expect(page.locator('#settings-window')).toBeVisible();
- await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#settings-min').click();await expect(page.locator('#settings-window')).toBeHidden();await expect(page.locator('.genie-mesh')).toHaveCount(0);
+test('utility window motion keeps live content, bounded scale and continuous reversal',async({page})=>{
+ await page.goto('/');await expect(page.locator('#settings-toggle')).toBeVisible();const win=page.locator('#settings-window');
+ const samples=await page.evaluate(async()=>{
+  const toggle=document.getElementById('settings-toggle')!,w=document.getElementById('settings-window') as HTMLDialogElement;
+  const frame=()=>new Promise<void>(r=>requestAnimationFrame(()=>r()));
+  const sample=()=>{const css=getComputedStyle(w),m=new DOMMatrixReadOnly(css.transform);return {x:m.m41,y:m.m42,sx:m.m11,sy:m.m22,opacity:Number(css.opacity),open:w.open,inert:w.inert}};
+  const samples=[];const start=performance.now();toggle.click();samples.push(sample());for(let i=0;i<5;i++){await frame();samples.push(sample())}
+  document.getElementById('settings-tab-cache')!.click();
+  const before=sample();toggle.click();const closing=sample();await frame();await frame();const reverseBefore=sample();toggle.click();const reverseAfter=sample();
+  for(let i=0;i<20;i++){await frame();samples.push(sample())}
+  return {samples,before,closing,reverseBefore,reverseAfter,elapsed:performance.now()-start,active:document.getElementById('settings-tab-cache')!.getAttribute('aria-selected')};
+ });
+ for(const v of [...samples.samples,samples.before,samples.closing,samples.reverseBefore,samples.reverseAfter]){expect(v.sx).toBeGreaterThanOrEqual(.95);expect(v.sx).toBeLessThanOrEqual(1.01);expect(Math.abs(v.sx-v.sy)).toBeLessThan(.001);expect(Math.abs(v.x)).toBeLessThan(24);expect(Math.abs(v.y)).toBeLessThan(24);expect(v.opacity).toBeGreaterThanOrEqual(0);expect(v.opacity).toBeLessThanOrEqual(1)}
+ expect(samples.before.sx).toBeCloseTo(samples.closing.sx,4);expect(samples.reverseBefore.sx).toBeCloseTo(samples.reverseAfter.sx,4);expect(samples.reverseBefore.opacity).toBeCloseTo(samples.reverseAfter.opacity,4);
+ expect(samples.active).toBe('true');await expect(win).toBeVisible();await expect(win).toHaveAttribute('style',/width:/);await expect.poll(()=>win.evaluate(e=>e.style.transform)).toBe('');await expect.poll(()=>win.evaluate(e=>e.style.willChange)).toBe('');
+ await expect(page.locator('.genie-mesh')).toHaveCount(0);await page.screenshot({path:'artifacts/round6/utility-motion.png'});
+ await page.locator('#settings-min').click();await expect(win).toBeHidden({timeout:1200});await page.locator('#settings-toggle').click();await page.emulateMedia({reducedMotion:'reduce'});await expect.poll(()=>win.evaluate(e=>e.style.transform)).toBe('');await page.locator('#settings-min').click();await expect(win).toBeHidden();await expect.poll(()=>win.evaluate(e=>e.style.willChange)).toBe('');
 });
