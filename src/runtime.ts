@@ -1,10 +1,10 @@
-import {createKernel,checkSupport,type WorkerKernel,type Pty,type ExecOptions} from 'unkernel/web';
+import type {WorkerKernel,Pty,ExecOptions} from 'unkernel/web';
 export type Phase='idle'|'checking'|'booting'|'ready'|'stopping'|'error';
 export const DISK_BYTES=4*1024*1024*1024;
 export const WORKSPACE='/data/browser-linux-lab';
 export class Runtime extends EventTarget {
   diskName='browser-linux-lab'; phase:Phase='idle'; detail='Kernel stopped'; kernel?:WorkerKernel; pty?:Pty; diskError=false;
-  private release?:()=>void; private lockTask?:Promise<void>; private generation=0;
+  private release?:()=>void; private lockTask?:Promise<void>; private generation=0; private diskErrorEpoch=0;
   private set(phase:Phase,detail:string){this.phase=phase;this.detail=detail;this.dispatchEvent(new Event('change'))}
   private async unlock(){this.release?.();this.release=undefined;await this.lockTask?.catch(()=>{});this.lockTask=undefined}
   private async lock(){
@@ -21,6 +21,7 @@ export class Runtime extends EventTarget {
     if(!['idle','error'].includes(this.phase)||this.kernel)return;
     const gen=++this.generation;this.diskError=false;this.set('checking','Checking WebAssembly and JSPI');
     try{
+      const {checkSupport,createKernel}=await import('unkernel/web');
       const support=await checkSupport();if(!support.ok)throw Error(support.problems.join('; '));
       await this.lock();this.set('booting','Loading verified Alpine image');
       const url=new URL('images/alpine.img',document.baseURI);
@@ -29,7 +30,7 @@ export class Runtime extends EventTarget {
       const vm=await createKernel({worker:true, memoryMiB:256,cpus:1,distro:url.href,
         disks:[{kind:'data',template:'bundled',name:this.diskName,version:'v1',size:DISK_BYTES}],
         onProgress:p=>{if(gen===this.generation&&this.phase==='booting')this.set('booting',p.stage)},
-        onDiskError:(_,e)=>{this.diskError=true;this.detail='Disk flush failed: '+String(e);this.dispatchEvent(new Event('change'))}
+        onDiskError:(_,e)=>{this.diskError=true;this.diskErrorEpoch++;this.detail='Disk flush failed: '+String(e);this.dispatchEvent(new Event('change'))}
       });
       this.kernel=vm;void vm.exited.then(async res=>{if(this.kernel!==vm)return;this.kernel=undefined;this.pty=undefined;await this.unlock();this.set(res.code===0?'idle':'error','Kernel exited: '+res.kind+' / '+res.reason)}).catch(e=>{this.set('error',String(e))});
       if(!vm.disks.some(d=>d.kind==='data'&&d.persistent&&!d.detached))throw Error('Persistent storage unavailable: '+(vm.disks.find(d=>d.kind==='data')?.notice||'SDK did not attach a persistent disk'));
@@ -46,9 +47,32 @@ export class Runtime extends EventTarget {
   async shutdown(){
     if(this.phase!=='ready'||!this.kernel)return;
     const vm=this.kernel;this.set('stopping','Flushing persistent disk');
-    try{await this.sync();await this.pty?.close();void vm.exec('poweroff',[],{user:'root',timeout:5000}).catch(()=>{});
+    try{await this.confirmFlush();await this.pty?.close();void vm.exec('poweroff',[],{user:'root',timeout:5000}).catch(()=>{});
       await Promise.race([vm.exited,new Promise<never>((_,reject)=>setTimeout(()=>reject(Error('Clean shutdown timed out; retry without discarding data.')),20000))]);}
     catch(e){if(this.kernel===vm)this.set('ready',String(e))}
   }
-  async sync(){if(!this.kernel||!this.kernel.disks.some(d=>d.kind==='data'&&d.persistent&&!d.detached)||!await this.kernel.sync({timeout:15000}))throw Error('Disk sync not confirmed');if(this.diskError)throw Error('A disk write error occurred; inspect storage and restart safely.')}
+  assertWritable(){if(this.phase!=='ready'||this.diskError)throw Error('Workspace writes suspended; retry disk sync first')}
+  private async confirmFlush(){
+    const vm=this.kernel,epoch=this.diskErrorEpoch;
+    if(!vm||!vm.disks.some(d=>d.kind==='data'&&d.persistent&&!d.detached)||!await vm.sync({timeout:15000})||epoch!==this.diskErrorEpoch){
+      this.diskError=true;this.diskErrorEpoch++;this.detail='Disk sync not confirmed';this.dispatchEvent(new Event('change'));throw Error(this.detail)
+    }
+  }
+  async retrySync(){
+    if(!this.kernel||this.phase!=='ready')throw Error('Kernel not ready');
+    await this.confirmFlush();
+    // A failed block write can abort the ext4 journal or remount read-only even
+    // when a subsequent host flush succeeds. Do not re-enable writes blindly.
+    const mounts=await this.checked('cat',['/proc/mounts']);
+    const data=mounts.split('\n').find(l=>l.split(' ')[1]==='/data');
+    const opts=data?.split(' ')[3]?.split(',')??[];
+    if(!opts.includes('rw')){
+      this.diskError=true;this.set('ready','Flush confirmed; /data is read-only. Export unsaved edits, then shut down and restart.');throw Error(this.detail)
+    }
+    // Non-destructive disposable probe catches a journal that refuses new writes.
+    try{await this.checked('sh',['-c',`set -eu; p=$(mktemp /data/browser-linux-lab/.sync-probe.XXXXXX); trap 'rm -f "$p"' EXIT; printf x > "$p"; sync`]);await this.confirmFlush()}
+    catch(e){this.diskError=true;this.set('ready','Flush or filesystem write probe failed; export unsaved edits before restarting: '+String(e));throw Error(this.detail)}
+    this.diskError=false;this.set('ready','Disk sync and write probe confirmed; review unsaved edits before saving again')
+  }
+  async sync(){await this.confirmFlush();if(this.diskError)throw Error('A disk write error occurred; review storage and retry disk sync.')}
 }

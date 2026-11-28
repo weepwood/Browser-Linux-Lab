@@ -17,7 +17,7 @@ export class Terminals{
   const term=new Terminal({fontFamily:'Menlo, Consolas, monospace',fontSize:13,scrollback:4000,cursorBlink:true,theme:this.colors(dark)}),fit=new FitAddon();term.loadAddon(fit);term.open(el);
   const s:{term:Terminal;fit:FitAddon;el:HTMLElement;pty?:Pty}={term,fit,el};this.sessions.set(id,s);this.select(id);
   try{const p=await this.runtime.openTerminal(term.cols,term.rows);if(!this.sessions.has(id)){await p.close();return}s.pty=p;
-   term.onData(d=>{if(this.runtime.phase==='ready')void p.write(d).catch(e=>this.report(String(e)))});term.onResize(({cols,rows})=>p.resize(cols,rows));
+   term.onData(d=>{if(this.runtime.phase==='ready'&&!this.runtime.diskError)void p.write(d).catch(e=>this.report(String(e)))});term.onResize(({cols,rows})=>p.resize(cols,rows));
    void p.output.pipeTo(new WritableStream({write:b=>new Promise<void>(r=>{if(!this.sessions.has(id)){r();return}term.write(b,r)})})).catch(e=>this.report(String(e)));
    void p.ended.then(e=>{if(this.sessions.has(id))term.writeln('\r\n[Shell ended: '+e.type+']')}).catch(e=>this.report(String(e)));
   }catch(e){await this.close(id);throw e}

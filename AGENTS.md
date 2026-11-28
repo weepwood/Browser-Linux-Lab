@@ -18,3 +18,7 @@
 
 基于 2cb0b90，新增 Guest 目录树/文件导入导出、多文档与分屏、独立 PTY、命令面板、真实编译诊断、系统浮窗 FLIP、七实验及磁盘备份恢复。只读参考 UI-Vault 和 Unkernel 窗口策略；未改其他项目。
 核实 bundled data disk 实为 4 GiB 逻辑容量（初始 547 块），旧请求 256 MiB 不缩小模板；保留原 store 名称与同源 Web Lock，禁止静默内存回退；备份仅关机执行，恢复至独立随机名称，128 MiB 稀疏上限。严禁覆盖现有持久化盘。最终生产构建、6 条 Edge E2E (29.3s) 全通过，含 7 实验、备份摘要/恢复/隔离、14 块差异、同步后非正常关闭标签页及初始化配额不足。sched_getscheduler 实测 ENOSYS，不声称完整内核 API。详见 docs/acceptance-round2.md。保留本地预览，中文提交，不发布。下一批优先处理复杂文件/窗口功能、运行中故障、跨浏览器、性能与真实实验深化。
+
+## 2026-11-28 第三批交接
+
+基于 adca13b：实现三个 Dock 浮窗、层级/吸附/FLIP、IDE 有界内容搜索与目录复制、纵横分屏偏好及运行历史、8 项新增 Guest 实验、写故障锁定及编辑导出、Monaco 语言按需注册与 SDK 动态加载。实际 TUN/TAP ioctl 与子进程 net unshare 成功，sched_getscheduler 仍 ENOSYS。主 JS 约 3.22 MB。真实 Edge 回归、60 秒持续运行、Chromium/WebKit 启动测试见 docs/acceptance-round3.md。Firefox 启动环境未通过。实际运行中 CDP 配额未触发，隔离 Worker 注入真实 QuotaExceededError 后 ext4 拒绝写入；明确保留失败、禁止自动重置/强停或宣称完整恢复。优先解决安全关机与故障恢复，再扩展产品；中文本地提交，不发布。
