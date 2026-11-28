@@ -1,0 +1,54 @@
+/* Page-level workspaces. Preserve mounted IDE and terminal objects on route changes. */
+#app[data-workspace=lab] .workbench>main,#app[data-workspace=lab] #sidebar,#app[data-workspace=lab] #sidebar-splitter{display:none!important}
+#lab-workspace{display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;background:var(--bg);overflow:hidden}
+.workspace-routebar{display:flex;align-items:center;gap:6px;padding:7px 18px;border-bottom:1px solid var(--line);background:var(--surface);flex:none;min-height:42px}
+.workspace-routebar button{min-height:30px;padding:5px 9px;border:1px solid transparent;color:var(--muted)}.workspace-routebar button:hover{color:var(--text)}.workspace-routebar button:disabled{opacity:.35}
+.route-title{margin-left:auto;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail button[aria-current=page]{color:var(--accent);background:var(--selected);box-shadow:inset 2px 0 var(--accent)}#app[data-workspace=lab] .rail button[aria-pressed=true]:not([aria-current]){background:transparent;box-shadow:none;color:var(--muted)}
+#lab-workspace .workspace-page{flex:1;width:100%;max-width:none;max-height:none;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px clamp(16px,3vw,44px) 32px;margin:0;color:var(--text);background:var(--bg);border:0;border-radius:0}
+#lab-workspace .workspace-page>.dialog-head{position:static;background:none;border-bottom:1px solid var(--line);padding:0 0 13px;margin:0 0 16px;gap:8px}
+.workspace-page .dialog-head strong{font-size:22px;font-weight:650;letter-spacing:-.025em;flex:1}.workspace-page .dialog-head strong:focus{outline:none}.workspace-page .page-close{display:none!important}.workspace-page .lab-back{display:none!important}
+.workspace-page p{line-height:1.65}.workspace-page h3{font-size:14px;font-weight:650;margin:14px 0 9px}.workspace-page h2{font-size:13px}.workspace-page input:not([type=checkbox]),.workspace-page select,.workspace-page textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-control);padding:7px 9px;min-width:0;max-width:100%;min-height:32px}
+.workspace-page button:not(.lab-route):not(.course-item):not(.study-node):not(.packet-row):not(.packet-field):not(.process-row):not(.lab-card){min-height:30px}.workspace-page button:not(.primary):not(.lab-route):not(.course-item):not(.study-node):not(.packet-row):not(.packet-field):not(.process-row):not(.lab-card):not([role=tab]){border-color:var(--line)}
+.workspace-page button.primary{color:var(--bg);background:var(--accent)}.workspace-page :focus-visible,.workspace-routebar :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.workspace-page .research-actions,.workspace-page .network-actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.workspace-page .research-actions label,.workspace-page .network-actions label{display:grid;gap:4px;color:var(--muted);font-size:12px;margin:0}.workspace-page pre{max-height:380px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace-page table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.workspace-page th,.workspace-page td{border-bottom:1px solid var(--line);padding:8px;text-align:left}.workspace-page th{color:var(--muted);font-weight:600;background:var(--surface)}
+.workspace-page details summary{cursor:pointer}.workspace-page .demo-card{background:var(--sidebar);padding:15px}.workspace-page .demo-card h3{margin:0}.workspace-page .lab-route{background:var(--sidebar);min-height:64px}
+#lab-workspace #demo-dialog .lab-modules{grid-template-columns:repeat(4,minmax(0,1fr))}#lab-workspace #demo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.network-workbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.workspace-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:14px 0 16px;overflow:auto}.workspace-tabs button{padding:9px 5px;border-radius:0;color:var(--muted);white-space:nowrap}.workspace-tabs button[aria-selected=true]{box-shadow:inset 0 -2px var(--accent);color:var(--text)}.network-pane .topology-editor{border:0;margin:0;padding:0}.network-pane .capture-controls{padding:12px;background:var(--sidebar);border:1px solid var(--line);border-radius:8px;margin-top:12px}.network-pane #topology-draft svg,.network-pane #topology-graph svg{max-height:360px}.raw-evidence{padding:12px;margin-top:12px;border:1px solid var(--line);border-radius:8px}
+#packet-inspector .packet-list{max-height:290px}#packet-inspector .packet-details{grid-template-columns:minmax(200px,1fr) minmax(0,1.15fr)}.empty-hint{padding:18px 12px;color:var(--muted);font-size:12px;text-align:center;border:1px dashed var(--line);border-radius:7px}.empty-hint:has(+.has-empty-hint:not(:empty)){display:none}
+.observation-block{padding:0 0 14px}.observation-block>h3{margin-top:0}.observer-experiments{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.observer-experiments>.research-section{margin:0;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--sidebar);min-width:0}.observer-experiments h3{margin-top:0}.observer-layout>*{min-width:0}
+#course-dialog .course-layout{grid-template-columns:minmax(210px,285px) minmax(0,1fr);gap:20px}#course-dialog .course-sidebar{min-width:0;border-right:1px solid var(--line);padding-right:12px}#course-search{width:100%;margin-bottom:7px}#course-list{max-height:calc(100dvh - 290px);padding-right:0}#course-detail{max-height:calc(100dvh - 245px);padding:0 12px 16px 0;line-height:1.7}#course-detail p{margin:0 0 12px}#course-detail p strong{display:block;color:var(--muted);font-size:11px;letter-spacing:.02em}#course-detail>h3{font-size:20px;margin-top:0}.course-item{line-height:1.45;padding:8px 9px;border-radius:5px}
+.experiment-layout{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:20px;align-items:start}.experiment-controls,.experiment-results{border:1px solid var(--line);padding:16px;border-radius:8px;background:var(--sidebar);min-width:0}.experiment-controls .research-actions{display:grid;gap:12px}.experiment-controls label input,.experiment-controls label select{width:100%}.experiment-controls details{margin-top:14px}.experiment-results>h3{margin-top:0}.experiment-results #math-result svg{background:var(--bg)}.experiment-results .bplus-level{gap:8px}.experiment-results pre{max-height:380px!important}
+@media(max-width:1100px){#lab-workspace #demo-dialog .lab-modules{grid-template-columns:repeat(2,minmax(0,1fr))}#lab-workspace #demo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.observer-experiments{grid-template-columns:1fr}}
+@media(max-width:700px){#lab-workspace .workspace-page{padding:14px 12px 24px}.workspace-routebar{padding:5px 8px;gap:3px}.workspace-routebar button{padding:5px;min-height:34px}.route-title{display:none}.workspace-page .dialog-head strong{font-size:19px}.experiment-layout,#course-dialog .course-layout,#packet-inspector .packet-details{grid-template-columns:1fr}#course-dialog .course-sidebar{border:0;padding:0}#course-list{max-height:25dvh}#course-detail{max-height:none;padding:0}#lab-workspace #demo-dialog .lab-modules,#lab-workspace #demo-grid{grid-template-columns:1fr}.workspace-page .observer-layout{grid-template-columns:1fr}.workspace-tabs{gap:9px}.workspace-page input:not([type=checkbox]),.workspace-page select{min-height:36px}.workspace-page .network-actions button{white-space:normal}.workspace-page .packet-details>pre{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){#lab-workspace *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+#workspace-task{font-size:11px;color:var(--muted);white-space:nowrap}#workspace-task:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:5px}
+#mobile-files-dismiss{display:none}
+@media(max-width:700px){
+ .workbench{position:relative}
+ #app[data-workspace=ide] #sidebar{position:absolute;z-index:21;left:40px;top:0;bottom:0;width:min(280px,calc(100vw - 64px))!important;max-width:calc(100vw - 64px);box-shadow:8px 0 30px #0003;display:flex!important;visibility:hidden;transform:translateX(-8px);opacity:0;transition:transform 160ms cubic-bezier(.2,.75,.25,1),opacity 160ms,visibility 160ms}
+ #app[data-workspace=ide][data-mobile-files=true] #sidebar{visibility:visible;transform:translateX(0);opacity:1}
+ #app[data-workspace=ide][data-mobile-files=true] #mobile-files-dismiss:not([hidden]){display:block;position:absolute;z-index:20;inset:0 0 0 40px;background:#0005;border:0;border-radius:0}
+ #app[data-workspace=ide] #sidebar-splitter{display:none!important}
+ #app[data-workspace=ide] .rail{position:relative;z-index:22}
+ #workspace-task{max-width:44px;overflow:hidden;text-overflow:ellipsis}
+ #app[data-mobile-files=true] #sidebar .file-actions button{width:34px;height:34px}
+}
+@media(prefers-reduced-motion:reduce){#sidebar{transition:none!important}}
+/* Native form controls stay accessible, with shared focus and contrast tokens. */
+:root{--focus-ring:#a8d5bb;--control-border:#4b5057}
+:root[data-theme=light]{--focus-ring:#286b50;--control-border:#abb2bc}
+.workspace-page input:not([type=checkbox]),.workspace-page select,.workspace-page textarea{border-color:var(--control-border)}
+.workspace-page :focus-visible,.workspace-routebar :focus-visible{outline-color:var(--focus-ring)}
+.workspace-routebar button:focus-visible,.rail button:focus-visible{outline-offset:-2px}
+#course-detail>.primary,#course-detail>button{margin:0 6px 8px 0}
+#course-detail pre{background:var(--surface);border:1px solid var(--line);padding:12px;border-radius:6px;font:12px/1.6 monospace}
+@media(max-width:700px){#lab-workspace .workspace-page{scroll-padding-top:12px}.workspace-routebar button>span{font-size:11px}.workspace-page .research-actions button,.workspace-page .network-actions button{min-height:36px}.workspace-tabs button{min-height:40px}}
+.network-sticky{position:sticky;top:0;z-index:4;background:var(--bg);padding:8px 0 0;box-shadow:0 4px 0 var(--bg)}
+.network-sticky .workspace-tabs{margin-bottom:12px}
+#app[data-workspace=lab] .rail button:not([aria-current])::before{display:none}
+
+
+.observation-pane{min-width:0}.observation-pane .empty-hint{min-height:110px;display:grid;place-items:center;margin:0}.observation-pane .empty-hint:has(+.has-empty-hint:not(:empty)){display:none}.observation-pane .has-empty-hint:empty{display:none}
