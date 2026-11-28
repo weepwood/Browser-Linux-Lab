@@ -1,6 +1,6 @@
 # Browser Linux Lab
 
-浏览器内真实 ARM64 Linux 开发与实验工作台。当前版本 0.1.0，第五批本地开发候选（基于 19de0a3）。
+浏览器内真实 ARM64 Linux 开发与实验工作台。当前版本 0.1.0，第六批本地开发候选（基于 ca87483）。
 
 ## 本地运行
 
@@ -28,7 +28,7 @@ npm test
 - 终端：xterm.js + Unkernel PTY，支持真实 Shell 输入输出、尺寸同步及重新打开。
 - 文件：/data/browser-linux-lab，创建和读取最多八层目录内的 UTF-8 文本文件（最多 2,000 可见条目），支持重命名、文件名及保存内容搜索、非覆盖目录复制、二进制单文件导入导出，文件大小上限 256 KiB；保存后同步磁盘。Ctrl/Cmd+S 保存，Run 自动保存后执行。
 - C：点击 Install C toolchain，将本地预先下载、SHA-256 固定并由 Guest APK 校验签名的 Alpine 包安装到持久化根文件系统；TinyCC 原生 ARM64 编译并运行。
-- Shell：新建 hello.sh，Run 直接执行。Python 分支调用 Guest python3，默认 Alpine 未安装，当前未验收。
+- Shell：新建 hello.sh，Run 直接执行。Python 分支调用 Guest python3，默认 Alpine 未安装；第六批可选固定离线包已验收。
 - 工作台：资源管理器、最多 32 个文档页签、双编辑器分屏、最多六个独立 PTY、命令面板（Ctrl/Cmd+K）、编译错误跳转、终端/输出/系统日志、深浅主题、专注模式、可拖动的系统信息窗口与最大化/收回。底部 Dock 管理 Runtime、History 与 Settings 三个浮窗；支持横/纵分屏、字体及主题本地配置、最近 100 次运行历史（仅当前会话，不收集终端输入）。面板尺寸从当前显示值重定向，减少动态效果优先。
 - 关机：先确认同步，再执行 poweroff；失败不强制终止。关闭浏览器前建议显式关机。重启恢复磁盘数据，不恢复进程、PTY 或内存快照。
 
@@ -52,15 +52,24 @@ node scripts/offline-recovery.mjs backup.bllbackup NEW-repair-dir repair-copy
 
 仅在检查通过后将 NEW-repair-dir/repaired.bllbackup 导入独立 profile。原输入不变，损坏严重时拒绝认证输出；不能保证所有数据可恢复。不要在原始挂载磁盘执行 fsck。
 
+## 第六批工作流
+
+- 课程：22 项原实验的中文原理、前置知识、变体、主动回忆与显式复习记录；4 个可直接运行的独立源码变体。学习记录保存在本站 localStorage，不是测评成绩。
+- Network：2–6 个临时 namespace 节点、最多 8 条 veth、固定 10.79.N.0/24、显式路由和 ping；真实 tcpdump 采集 PCAP 并解析 ICMP。配置有界，不是通用拓扑编辑器或完整抓包器；无外网。
+- 开发环境：`npm run prepare:devtools`（宿主下载固定 APK，约 83.91 MB），点击 Python / Make / Git / Network 或可选 GCC。Guest APK 签名及摘要校验、离线安装；保留 TinyCC。GCC 安装前警告可能超过 128 MiB 全盘备份/恢复预算，建议先备份源码和使用独立恢复盘。
+- HTTP preview：启动临时 Python demo 或在 Guest 内自行启动本地 HTTP 服务，指定端口/路径，显式 GET。静态 HTML/text 白名单过滤 + sandbox，无脚本、远程资源、外网或宿主端口代理；暂不支持 React/Vue JS 运行预览。
+- 桌面：实际内容 24 条带 Genie 近似变形（小型工具窗口），弹簧反转及取消清理；复杂窗口退回原变换，减少动态效果模式优先。
+- `npm run audit:candidate` 验证本地构建资源并输出清单、许可 notices 至 artifacts/release-candidate。正式发布仍受许可与浏览器兼容性门禁约束。
+
 ## 架构
 
 `src/runtime.ts` 管理内核、Worker、状态机、Web Locks 与 PTY；`src/workspace.ts` 管理 Guest 文件与运行；`src/toolchain.ts` 安装固定离线工具链；`src/backup.ts` 为独立磁盘备份/恢复，`src/labs.ts` 为实验，`src/terminals.ts` 为 PTY 会话管理，`src/window-motion.ts` 为浮窗动效；`src/main.ts` 为工作台界面协调，`src/style.css` 为主题及布局。
 
-Alpine EROFS 镜像来自 Unkernel 0.2.0-261127-3b71fa5 发布制品，SHA-256 2b4d5ce3a4eaec57d772bce26d15647b1fd9fd48d52eeb2563b3a1bd66735115。虚拟内存请求 256 MiB、1 CPU；ext4 数据盘逻辑容量 4 GiB（实际 bundled template 为 4 GiB；第一批请求的 256 MiB 不会缩小模板），IndexedDB 名称 kwdisk:browser-linux-lab-v1；Web Locks 防同源标签页同时启动。无宿主文件挂载、无 Guest 外网、无凭据注入。
+Alpine EROFS 镜像来自 Unkernel 0.2.0-261127-3b71fa5 发布制品，SHA-256 2b4d5ce3a4eaec57d772bce26d15647b1fd9fd48d52eeb2563b3a1bd66735115。虚拟内存请求 256 MiB、1 CPU；ext4 数据盘逻辑容量 4 GiB（实际 bundled template 为 4 GiB；第一批请求的 256 MiB 不会缩小模板），IndexedDB 名称 kwdisk:browser-linux-lab-v1；Web Locks 防同源标签页同时启动。无宿主文件挂载、无 Guest 外网、无凭据注入；第六批显式 Guest loopback HTTP 预览不开放宿主端口。
 
 ## 验收与边界
 
-见 docs/acceptance-round5.md 及历史验收文档。非完整 IDE 或操作系统发行版。当前注册式窗口管理支持三个内置工具窗、共享层级、吸附预览、拖动及键盘调整尺寸、Dock 邻近放大、保留速度的弹簧几何重定向；尚不支持任意第三方应用，搜索仅扫描已保存文本且有上限（200 文件/300 结果），目录复制非事务性（200 条目/8 MiB），不提供递归删除。尚无完整语言服务、Python 默认工具链、生产级沙箱审计、Firefox 启动验证或真实 OS 级崩溃恢复验证。文件路径校验是 UI 误操作保护，Guest root Shell 本身允许修改 Guest 文件，不能作为不可信代码安全边界。网络默认关闭，不代表完全防止宿主攻击。浏览器站点数据可能被清理；重要文件仍需另行备份。构建初始主 JS chunk 从约 5.41 MB（第二批）降至 3.22 MB（第三批），第四批进一步延迟 Monaco 初始化至首次打开文件，第四批初始主 JS 约 410 kB，第五批约 425 kB；编辑器 chunk 约 2.83 MB，运行时动态加载。这里只比较主 JS 文件体积，不代表整体传输量或实测启动时延。禁止将未验证的预览直接当生产安全环境。
+见 docs/acceptance-round6.md 及历史验收文档。非完整 IDE 或操作系统发行版。当前注册式窗口管理支持三个内置工具窗、共享层级、吸附预览、拖动及键盘调整尺寸、Dock 邻近放大、保留速度的弹簧几何重定向；尚不支持任意第三方应用，搜索仅扫描已保存文本且有上限（200 文件/300 结果），目录复制非事务性（200 条目/8 MiB），不提供递归删除。尚无完整语言服务、默认预装 Python、生产级沙箱审计、Firefox 启动验证或真实 OS 级崩溃恢复验证。文件路径校验是 UI 误操作保护，Guest root Shell 本身允许修改 Guest 文件，不能作为不可信代码安全边界。网络默认关闭，不代表完全防止宿主攻击。浏览器站点数据可能被清理；重要文件仍需另行备份。构建初始主 JS chunk 从约 5.41 MB（第二批）降至 3.22 MB（第三批），第四批进一步延迟 Monaco 初始化至首次打开文件，第四批初始主 JS 约 410 kB，第五批约 425 kB，第六批约 483 kB；编辑器 chunk 约 2.83 MB，运行时动态加载。这里只比较主 JS 文件体积，不代表整体传输量或实测启动时延。禁止将未验证的预览直接当生产安全环境。
 
 ## 上游及许可
 

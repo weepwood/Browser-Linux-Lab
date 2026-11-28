@@ -30,3 +30,9 @@
 ## 2026-11-28 第五批交接
 
 基于 19de0a3：批量脏编辑导出、显式 detach/checkpoint/end 故障协议、离线 e2fsprogs 检查及独立修复工具。只读初查 exit 0 仍报告未回放日志，修复副本 exit 1、再次只读五阶段通过，原始备份摘要不变，修复包实测独立 Edge 启动执行已确认文件并正常关机。原位修复、真实断电和任意损坏恢复未认证。新增 22 项四阶段课程、真实 Guest 网络状态/IPv4 UDP 捕获解析/veth 实测拓扑；普通窗口几何记忆、Dock 弹簧与曲线剪裁，非真正纹理曲面 Genie。关键纠错：musl v1.2.6 sched_getscheduler 是 ENOSYS stub；raw syscall 查询成功，不能再写作内核不支持。固定上游 defconfig 禁用 eBPF/io_uring，实际 ENOSYS。源代码、命令、限制、许可边界见 docs/acceptance-round5.md。保护原盘、不自动强停、不修改其他项目、不推送合并发布。
+
+## 2026-11-28 第六批交接
+
+基于 ca87483：实现内置工具窗 24 条带内容 Genie 变形（非完整 GPU 曲面），抑制重复原窗口绘制，保持弹簧中断/降级。可视化有界 2–6 个真实 Guest netns/veth 拓扑、静态路由与实际 ICMP PCAP；不开放宿主/外部网络。22 项中文课程、前置知识、显式复习记录及 4 个真实变体；固定 50 个 Alpine APK、Python/GCC/Make/Git/iproute2/tcpdump 离线安装与实际执行。Guest HTTP GET via SDK loopback，静态白名单 HTML + sandbox，不执行应用脚本。GCC 占用约 174 MiB，安装前警告既有 128 MiB 全盘备份预算，禁止静默提高内存限额或自动切换/清空原盘。新增 devtools lock 的来源/许可元数据与候选清单审计，不宣称完成对应源码再分发合规。保留 Firefox headless 启动阻塞、真实 Safari 未认证、eBPF/io_uring 内核缺失。验收及证据见 docs/acceptance-round6.md；候选本地冻结，不推送、不合并、不发布。
+
+第六批最终证据：19 项常规回归、5 项最终定向重复验证、独立 20 轮 308041 ms 耐久与重启通过；GCC 后全盘备份实测明确拒绝 128 MiB 超限，正式发布须先解决大盘恢复，不得静默放宽限制。候选仅本地冻结。

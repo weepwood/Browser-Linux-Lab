@@ -8,7 +8,9 @@
     "preview": "vite preview --host 127.0.0.1 --port 4176 --strictPort",
     "test": "playwright test",
     "prepare:image": "node scripts/prepare-image.mjs",
-    "prepare:toolchain": "node scripts/prepare-toolchain.mjs"
+    "prepare:toolchain": "node scripts/prepare-toolchain.mjs",
+    "prepare:devtools": "node scripts/prepare-devtools.mjs",
+    "audit:candidate": "node scripts/audit-candidate.mjs"
   },
   "keywords": [],
   "author": "",

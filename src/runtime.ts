@@ -26,7 +26,7 @@ export class Runtime extends EventTarget {
   async start(){
     if(!['idle','error'].includes(this.phase)||this.kernel)return;
     if(suspectDisk(this.diskName)){this.diskError=true;this.set('error','Suspect disk quarantined. Export its committed blocks and restore as a new disk.');return}
-    const gen=++this.generation;this.diskError=false;this.faultDetached=false;this.set('checking','Checking WebAssembly and JSPI');
+    const gen=++this.generation,name=this.diskName;this.diskError=false;this.faultDetached=false;this.set('checking','Checking WebAssembly and JSPI');
     try{
       const {checkSupport,createKernel}=await import('unkernel/web');
       const support=await checkSupport();if(!support.ok)throw Error(support.problems.join('; '));
@@ -35,11 +35,11 @@ export class Runtime extends EventTarget {
       const probe=await fetch(url,{headers:{Range:'bytes=0-15'},signal:AbortSignal.timeout(10000)});
       await probe.body?.cancel();if(probe.status!==206)throw Error('Alpine image requires HTTP Range (206). Run npm run prepare:image.');
       const vm=await createKernel({worker:true, memoryMiB:256,cpus:1,distro:url.href,
-        disks:[{kind:'data',template:'bundled',name:this.diskName,version:'v1',size:DISK_BYTES}],
+        disks:[{kind:'data',template:'bundled',name,version:'v1',size:DISK_BYTES}],
         onProgress:p=>{if(gen===this.generation&&this.phase==='booting')this.set('booting',p.stage)},
-        onDiskError:(_,e)=>{if(gen!==this.generation)return;this.diskError=true;this.diskErrorEpoch++;const marked=markSuspect(this.diskName);this.detail='Disk flush failed: '+String(e)+(marked?'':' (quarantine marker could not be saved)');this.dispatchEvent(new Event('change'))}
+        onDiskError:(_,e)=>{if(gen!==this.generation)return;this.diskError=true;this.diskErrorEpoch++;const marked=markSuspect(name);this.detail='Disk flush failed: '+String(e)+(marked?'':' (quarantine marker could not be saved)');this.dispatchEvent(new Event('change'))}
       });
-      this.kernel=vm;void vm.exited.then(async res=>{if(this.kernel!==vm)return;this.kernel=undefined;this.pty=undefined;this.sessions.clear();await this.unlock();this.set(res.code===0&&!this.diskError?'idle':'error','Kernel exited: '+res.kind+' / '+res.reason+(this.diskError?' (storage fault; recovery required)':''))}).catch(e=>{this.set('error',String(e))});
+      this.kernel=vm;void vm.exited.then(async res=>{if(this.kernel!==vm)return;this.generation++;this.kernel=undefined;this.pty=undefined;this.sessions.clear();await this.unlock();this.set(res.code===0&&!this.diskError?'idle':'error','Kernel exited: '+res.kind+' / '+res.reason+(this.diskError?' (storage fault; recovery required)':''))}).catch(e=>{this.set('error',String(e))});
       if(!vm.disks.some(d=>d.kind==='data'&&d.persistent&&!d.detached))throw Error('Persistent storage unavailable: '+(vm.disks.find(d=>d.kind==='data')?.notice||'SDK did not attach a persistent disk'));
       const mount=await this.checked('sh',['-c','grep " /data " /proc/mounts']);
       if(!mount.includes('ext4')||!mount.split(' ')[3]?.split(',').includes('rw'))throw Error('Persistent /data mount unavailable; refusing volatile workspace.');
@@ -50,13 +50,14 @@ export class Runtime extends EventTarget {
   async exec(file:string,args:string[]=[],options:ExecOptions={}){if(!this.kernel)throw Error('Kernel not running');return this.kernel.exec(file,args,{user:'root',cwd:'/',maxBuffer:512*1024,timeout:30000,...options,encoding:'utf8'})}
   async execBytes(file:string,args:string[]=[]){if(!this.kernel)throw Error('Kernel not running');const r=await this.kernel.exec(file,args,{user:'root',cwd:'/',encoding:'buffer',maxBuffer:1024*1024,signal:AbortSignal.timeout(20000)});if(r.exitCode!==0)throw Error(new TextDecoder().decode(r.stderr)||'Guest command failed: '+file);return r.stdout}
   async checked(file:string,args:string[]=[],options:ExecOptions={}){const r=await this.exec(file,args,options);if(r.exitCode!==0)throw Error(r.stderr||r.stdout||'Exit '+r.exitCode);return r.stdout}
-  async openTerminal(cols:number,rows:number){this.assertWritable();if(!this.kernel)throw Error('Kernel not ready');this.pty=await this.kernel.spawn('/bin/sh',[],{user:'root',cwd:WORKSPACE,cols,rows,env:{TERM:'xterm-256color',PS1:'lab:\\w # '}});const p=this.pty;this.sessions.add(p);void p.ended.finally(()=>this.sessions.delete(p)).catch(()=>{});return p}
+  async openTerminal(cols:number,rows:number){this.assertWritable();const vm=this.kernel;if(!vm)throw Error('Kernel not ready');const p=await vm.spawn('/bin/sh',[],{user:'root',cwd:WORKSPACE,cols,rows,env:{TERM:'xterm-256color',PS1:'lab:\\w # '}});if(this.kernel!==vm||this.phase!=='ready'||this.diskError){await p.close().catch(()=>{});throw Error('Guest changed during terminal creation')}this.pty=p;this.sessions.add(p);void p.ended.finally(()=>this.sessions.delete(p)).catch(()=>{});return p}
+
   async shutdown(){
     if(this.phase!=='ready'||!this.kernel)return;
     if(this.diskError){this.set('ready','Faulted storage: export edits and prepare a recovery checkpoint before ending the session.');return}
     const vm=this.kernel;this.set('stopping','Flushing persistent disk');
     try{await Promise.allSettled([...this.sessions].map(p=>p.close()));await this.confirmFlush();void vm.exec('poweroff',[],{user:'root',timeout:5000}).then(r=>{if(r.exitCode!==0&&this.kernel===vm)this.detail='Guest poweroff returned '+r.exitCode+': '+r.stderr}).catch(()=>{});
-      await Promise.race([vm.exited,new Promise<never>((_,reject)=>setTimeout(()=>reject(Error('Clean shutdown timed out; retry without discarding data.')),20000))]);}
+      let timer:ReturnType<typeof setTimeout>|undefined;await Promise.race([vm.exited,new Promise<never>((_,reject)=>timer=setTimeout(()=>reject(Error('Clean shutdown timed out; retry without discarding data.')),20000))]).finally(()=>clearTimeout(timer));}
     catch(e){if(this.kernel===vm)this.set('ready',String(e))}
   }
   assertWritable(){if(this.phase!=='ready'||this.diskError)throw Error('Workspace writes suspended; retry disk sync first')}

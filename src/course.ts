@@ -1,4 +1,5 @@
 import type {Lab} from './labs';
+import {zh,prerequisites,readProgress,markReviewed} from './course-zh';
 type Lesson={stage:number;principle:string;question:string;answer:string;failure:string};
 const lesson=(stage:number,principle:string,question:string,answer:string,failure:string):Lesson=>({stage,principle,question,answer,failure});
 const lessons:Record<string,Lesson>={
@@ -25,18 +26,25 @@ const lessons:Record<string,Lesson>={
  futex:lesson(1,'Futex waits on a shared word and wakes through the kernel.','Why recheck the shared predicate?','Wakeup is not proof that the condition is true.','Check MAP_SHARED, timeout, errno and wait status.'),
  syscalls:lesson(4,'Kernel configuration may omit optional syscall implementations.','Does ENOSYS mean the program needs root?','No; the syscall is unavailable in this kernel path.','Compare actual errno and fixed upstream configuration.')
 };
-export const stages=['','01 · Processes & synchronization','02 · Sockets & event-driven I/O','03 · Memory & persistence','04 · Advanced networking & kernel capabilities'];
+export const stages=['','01 · 进程与同步','02 · Socket 与事件驱动 I/O','03 · 内存与持久化','04 · 高级网络与内核能力'];
 export function lessonFor(lab:Lab):Lesson{return lessons[lab.id]??lesson(3,lab.description,'What invariant does the experiment test?',lab.expected,'Check Guest stderr and exit status.')}
+// Variants have independent filenames; never rewrite the canonical or user-owned source.
+export function variantFor(lab:Lab):Lab|undefined{
+ const variants:Record<string,[string,string,string,string]>={process:['42','17','child exit=17','退出码改为 17'],thread:['1000','250','count=500','每线程 250 次自增'],pagefaults:['n=128','n=32','pagefaults=32','访问 32 个匿名页'],mmap:['MAP_PRIVATE','MAP_SHARED','parent=9','共享映射与私有映射对照']};
+ const spec=variants[lab.id];if(!spec)return;
+ let source=lab.source.replaceAll(spec[0],spec[1]);if(lab.id==='thread')source=source.replaceAll('2000','500');if(lab.id==='mmap')source=source.replace('int ok=*p==7','int ok=*p==9');
+ return {...lab,id:lab.id+'-variant',file:lab.file.replace(/\.c$/,'-variant.c'),title:spec[3],source,expected:spec[2]};
+}
 export function renderCourse(labs:Lab[],list:HTMLElement,detail:HTMLElement,open:(lab:Lab)=>void,results:ReadonlyMap<string,string>){
- list.replaceChildren();
+ list.replaceChildren();const progress=readProgress();
  for(let stage=1;stage<=4;stage++){
   const group=document.createElement('section'),h=document.createElement('h3');h.textContent=stages[stage];group.append(h);
   for(const lab of labs.filter(l=>lessonFor(l).stage===stage)){
-   const b=document.createElement('button');b.className='course-item';b.textContent=lab.title;
-   b.onclick=()=>{for(const button of list.querySelectorAll('button'))button.removeAttribute('aria-current');b.setAttribute('aria-current','true');detail.replaceChildren();detail.scrollTop=0;const info=lessonFor(lab),title=document.createElement('h3');title.textContent=lab.title;detail.append(title);
-    for(const [label,value] of [['Principle',info.principle],['Expected evidence',lab.expected],['Observed in this session',results.get(lab.file)??'Not run in this session'],['Troubleshooting',info.failure],['Active recall',info.question]]){const p=document.createElement('p'),strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));detail.append(p)}
-    const reveal=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Reveal answer';reveal.append(summary,document.createTextNode(info.answer));detail.append(reveal);
-    const run=document.createElement('button');run.textContent='Open experiment source';run.className='primary';run.onclick=()=>open(lab);detail.append(run);const code=document.createElement('pre');code.textContent=lab.source;detail.append(code)
+   const b=document.createElement('button');b.className='course-item';b.textContent=lab.title+' · '+(zh[lab.id]?.[0]??'')+(progress[lab.id]?' ✓':'');
+   b.onclick=()=>{for(const button of list.querySelectorAll('button'))button.removeAttribute('aria-current');b.setAttribute('aria-current','true');detail.replaceChildren();detail.scrollTop=0;const info=lessonFor(lab),title=document.createElement('h3');title.textContent=zh[lab.id]?.[0]??lab.title;detail.append(title);const note=zh[lab.id];
+    for(const [label,value] of [['底层原理',note?.[1]??info.principle],['前置知识',(prerequisites[lab.id]??[]).map(id=>zh[id]?.[0]??id).join(' → ')||'无'],['实验变体',note?.[5]??'比较不同输入与输出'],['Expected evidence',lab.expected],['Observed in this session',results.get(lab.file)??'Not run in this session'],['故障分析',note?.[4]??info.failure],['Active recall · 主动回忆',note?.[2]??info.question]]){const p=document.createElement('p'),strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));detail.append(p)}
+    const reveal=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看参考答案';reveal.append(summary,document.createTextNode(note?.[3]??info.answer));detail.append(reveal);
+    const run=document.createElement('button');run.textContent='Open experiment source';run.className='primary';run.onclick=()=>open(lab);detail.append(run);const variant=variantFor(lab);if(variant){const alt=document.createElement('button');alt.textContent='打开可运行变体 · '+variant.title;alt.onclick=()=>open(variant);detail.append(alt);const evidence=document.createElement('p');evidence.textContent='变体验收：'+variant.expected+' · '+(results.get(variant.file)??'未运行');detail.append(evidence)}const review=document.createElement('button');review.textContent=progress[lab.id]?'已复习 · '+String(progress[lab.id]).slice(0,10):'标记已复习';review.onclick=()=>{try{markReviewed(lab.id);review.textContent='已复习';if(!b.textContent?.endsWith(' ✓'))b.textContent+=' ✓'}catch(e){review.textContent='记录失败: '+String(e)}};detail.append(review);const code=document.createElement('pre');code.textContent=lab.source;detail.append(code)
    };group.append(b)
   }list.append(group)
  }

@@ -56,7 +56,7 @@ export class Workspace{
     this.runtime.assertWritable();const path=WORKSPACE+'/'+filename(name);const cwd=path.slice(0,path.lastIndexOf('/'));
     await this.runtime.checked('sh',['-c',safePath+'test -f "$p"','run',name]);
     if(name.endsWith('.sh'))return this.runtime.exec('sh',[path],{cwd,signal});
-    if(name.endsWith('.c'))return this.runtime.exec('sh',['-c','compiler=$(command -v cc || command -v tcc) || { echo "Install the offline C toolchain first" >&2; exit 127; }; out=$(mktemp /tmp/lab-bin.XXXXXX); trap \'rm -f "$out"\' EXIT; "$compiler" -pthread "$1" -o "$out" && "$out"','compile',path],{cwd,signal});
+    if(name.endsWith('.c'))return this.runtime.exec('sh',['-c','compiler=$(command -v cc || command -v gcc || command -v tcc) || { echo "Install the offline C toolchain first" >&2; exit 127; }; out=$(mktemp /tmp/lab-bin.XXXXXX); trap \'rm -f "$out"\' EXIT; "$compiler" -pthread "$1" -o "$out" && "$out"','compile',path],{cwd,signal});
     if(name.endsWith('.py'))return this.runtime.exec('python3',[path],{cwd,signal});
     throw Error('Run supports .sh, .c and .py files (requires corresponding guest tools).')
   }

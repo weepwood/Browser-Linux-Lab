@@ -1,3 +1,4 @@
+import {GenieMesh} from './genie-mesh';
 // A single spring state per window retains both geometry and velocity on retarget.
 // Layout is committed once; animated geometry uses a compositor transform.
 type Rect=[number,number,number,number,number];
@@ -23,6 +24,7 @@ export class WindowRegistry{
  showPreview(side?:Snap){this.preview.hidden=!side;if(side){const [left,top,width,height]=snapRect(side);Object.assign(this.preview.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})}}
 }
 export class FloatingWindow{
+ private mesh?:GenieMesh;private meshRefused=false;
  private frame=0;private position?:Rect;private velocity:Rect=[0,0,0,0,0];private target?:Rect;private base?:Rect;private last=0;
  private shown=false;private maximized=false;private snapped?:Snap;private restore?:Rect;
  constructor(private id:string,private el:HTMLDialogElement,private tile:HTMLElement,private raise:()=>void,private preview:(s?:Snap)=>void){
@@ -53,15 +55,17 @@ export class FloatingWindow{
  private remember(){if(!this.shown||this.frame||innerWidth<700||this.snapped)return;const r=rect(this.el.getBoundingClientRect());try{localStorage.setItem('lab-window-v1:'+this.id,JSON.stringify(r.slice(0,4)))}catch{}}
  private loadGeometry(){if(innerWidth<700)return;let r:number[]|undefined;try{const parsed=JSON.parse(localStorage.getItem('lab-window-v1:'+this.id)||'null');if(Array.isArray(parsed)&&parsed.length===4&&parsed.every(Number.isFinite))r=parsed}catch{}const b=bounds();const w=clamp(r?.[2]??470,260,b.w),h=clamp(r?.[3]??300,160,b.h);this.place([clamp(r?.[0]??(b.x+(b.w-w)/2),b.x,b.x+b.w-w),clamp(r?.[1]??(b.y+(b.h-h)/2),b.y,b.y+b.h-h),w,h,1])}
  private place(r:Rect){Object.assign(this.el.style,{left:r[0]+'px',top:r[1]+'px',width:r[2]+'px',height:r[3]+'px',margin:'0',right:'auto',bottom:'auto'})}
- private stopMotion(){if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;this.position=undefined;this.target=undefined;this.base=undefined;this.velocity=[0,0,0,0,0];this.el.style.transform='';this.el.style.opacity='';this.el.style.clipPath=''}
+ private stopMotion(){this.mesh?.remove();this.mesh=undefined;this.meshRefused=false;if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;this.position=undefined;this.target=undefined;this.base=undefined;this.velocity=[0,0,0,0,0];this.el.style.transform='';this.el.style.opacity='';this.el.style.clipPath='';this.el.style.visibility=''}
  private render(){if(!this.position||!this.base)return;const p=this.position,b=this.base;this.el.style.transform='translate('+(p[0]-b[0])+'px,'+(p[1]-b[1])+'px) scale('+Math.max(.02,p[2]/b[2])+','+Math.max(.02,p[3]/b[3])+')';this.el.style.opacity=String(clamp(p[4],0,1));
-  // Curved silhouette is driven by the same spring, not a separate fixed-time effect.
-  const strength=Math.max(0,Math.min(.38,(1-p[4])*.48));
-  if(strength>.01){const points:string[]=[];for(let i=0;i<=12;i++){const y=i/12;points.push((strength*100*y*y).toFixed(2)+'% '+(y*100).toFixed(2)+'%')}for(let i=12;i>=0;i--){const y=i/12;points.push((100-strength*100*y*y).toFixed(2)+'% '+(y*100).toFixed(2)+'%')}this.el.style.clipPath='polygon('+points.join(',')+')'}else this.el.style.clipPath=''
+  if(p[4]<.995&&!this.meshRefused&&!reduced()){
+   try{if(this.mesh&&!this.mesh.matches(b)){this.mesh.remove();this.mesh=undefined}if(!this.mesh){this.el.style.visibility='';this.mesh=new GenieMesh(this.el,b);}this.mesh.draw(p,this.tile.getBoundingClientRect());this.el.style.opacity='0';this.el.style.visibility='hidden'}
+   catch{this.mesh?.remove();this.mesh=undefined;this.meshRefused=true;this.el.style.visibility=''}
+  }else if(this.mesh){this.mesh.remove();this.mesh=undefined;this.el.style.visibility=''}
+
  }
  private finish(){const hide=!this.shown;this.stopMotion();if(hide&&this.el.open)this.el.close();else this.remember()}
  private tick=(now:number)=>{
-  if(!this.position||!this.target)return;let dt=Math.min(.064,Math.max(0,(now-this.last)/1000));this.last=now;
+  if(!this.position||!this.target)return;if(reduced()){this.finish();return}let dt=Math.min(.064,Math.max(0,(now-this.last)/1000));this.last=now;
   // Stable semi-implicit integration with <= 4 ms substeps.
   while(dt>0){const h=Math.min(dt,.004);dt-=h;for(let i=0;i<5;i++){const a=440*(this.target[i]-this.position[i])-40*this.velocity[i];this.velocity[i]+=a*h;this.position[i]+=this.velocity[i]*h}}
   this.render();if(this.position.every((v,i)=>Math.abs(v-this.target![i])<(i===4?.005:.45)&&Math.abs(this.velocity[i])<(i===4?.04:5))){this.finish();return}
@@ -98,7 +102,7 @@ export class FloatingWindow{
 export function magnifyDock(dock:HTMLElement){
  const buttons=Array.from(dock.querySelectorAll<HTMLButtonElement>('button'));
  const states=buttons.map(b=>({b,x:1,v:0,target:1}));let raf=0,last=0;
- const tick=(now:number)=>{const dt=Math.min(.032,(now-last)/1000);last=now;let moving=false;for(const s of states){s.v+=(300*(s.target-s.x)-32*s.v)*dt;s.x+=s.v*dt;if(Math.abs(s.target-s.x)<.001&&Math.abs(s.v)<.01){s.x=s.target;s.v=0}else moving=true;s.b.style.setProperty('--dock-scale',String(s.x))}raf=moving?requestAnimationFrame(tick):0};
+ const tick=(now:number)=>{if(reduced()){for(const s of states){s.x=s.target=1;s.v=0;s.b.style.removeProperty('--dock-scale')}raf=0;return}const dt=Math.min(.032,(now-last)/1000);last=now;let moving=false;for(const s of states){s.v+=(300*(s.target-s.x)-32*s.v)*dt;s.x+=s.v*dt;if(Math.abs(s.target-s.x)<.001&&Math.abs(s.v)<.01){s.x=s.target;s.v=0}else moving=true;s.b.style.setProperty('--dock-scale',String(s.x))}raf=moving?requestAnimationFrame(tick):0};
  const start=()=>{if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}};
  const reset=()=>{for(const s of states)s.target=1;start()};
  dock.addEventListener('pointermove',e=>{if(reduced()||e.pointerType==='touch'){reset();return}const r=dock.getBoundingClientRect();for(const s of states){const d=Math.abs(e.clientX-(r.left+s.b.offsetLeft+s.b.offsetWidth/2));s.target=1+.23*Math.exp(-Math.pow(d/75,2))}start()});
