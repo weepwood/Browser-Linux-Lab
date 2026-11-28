@@ -79,8 +79,12 @@ Unkernel：https://github.com/pithings/unkernel；SDK MIT、内核 GPL 等按包
 
 在线开发预览：https://weepwood.github.io/Browser-Linux-Lab/
 
-默认简体中文，页头 EN 切换英文。首次访问需要启用浏览器跨源隔离（自动），然后从 [固定上游镜像](https://github.com/pithings/unkernel/releases/download/v0.2.0-261127-3b71fa5/alpine.erofs) 下载 Alpine 文件，在网页选择镜像，校验成功后启动 Linux。镜像不上传；刷新后需要重新选择。推荐使用支持 JSPI 的现代 Chrome/Edge。
+默认简体中文，页头 EN 切换英文。首次访问需要启用浏览器跨源隔离（自动），然后从 [固定上游镜像](https://github.com/pithings/unkernel/releases/download/v0.2.0-261127-3b71fa5/alpine.erofs) 下载 Alpine 文件，在网页选择镜像，校验成功后启动 Linux。镜像不上传；可选择在此浏览器记住镜像，刷新后重新校验并恢复，无需重复选择。关机后可单独清除镜像缓存。推荐使用支持 JSPI 的现代 Chrome/Edge。
 
 离线工具链：在本地 clone 此仓库后运行 `npm ci`、`npm run prepare:toolchain` 和（需要 Python/GCC/Make/Git 时）`npm run prepare:devtools`，在网页的离线 APK 多选框选择对应 `public/toolchain/` 或 `public/devtools/` 中的 APK 文件（可多次选择，安装时逐包校验）。GCC 仍受全盘备份容量限制。也可根据 scripts/devtools-lock.json 从固定上游 URL 分别获取 APK。
 
 公开 Pages 不直接再分发 Linux 内核、镜像或 APK；运行时通过版本固定的上游 npm CDN 加载。详见 [Pages 部署说明](docs/pages.md)。这是开发预览，不是生产安全环境或正式版本。
+
+## 演示中心
+
+欢迎页及左侧播放图标均可打开演示中心。无需启动 Linux 即可预览源码，启动后支持创建独立目录或创建并运行；六个 Shell 演示无需额外工具链，四个 C 演示需编译器。每次创建独立目录，不覆盖用户文件；预期输出与实际运行状态分开显示。另有网络实验室、Python HTTP 预览和完整 22 项系统课程入口。参见 [演示专项验收](docs/acceptance-demos.md)。

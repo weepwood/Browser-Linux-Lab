@@ -45,3 +45,18 @@
 #pages-assets{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:7px;margin-bottom:12px;font-size:11px;line-height:1.4}
 #pages-assets input{min-width:0;width:100%;font-size:11px}#pages-assets p{margin:0;overflow-wrap:anywhere}#pages-assets a{color:var(--accent)}#pages-assets label{font-size:11px}
 #language{font-size:11px}
+.welcome-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.welcome-actions button:not(.primary){border:1px solid var(--line)}
+#demo-dialog{width:min(940px,calc(100vw - 28px));max-height:85dvh;overflow:auto}
+#demo-intro{font-size:13px;line-height:1.65;margin:0 0 14px}
+.demo-state{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:14px;background:var(--bg)}
+#demo-state-text{flex:1;min-width:160px;font-size:12px;color:var(--muted)}
+#demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.demo-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:15px;background:var(--bg);border:1px solid var(--line);border-radius:9px}
+.demo-card h3{font-size:15px;margin:0;font-weight:600}.demo-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.55;flex:1}
+.demo-meta{font-size:10px;letter-spacing:.03em;color:var(--muted)}.demo-card code{font:11px/1.4 monospace;color:var(--accent);overflow-wrap:anywhere}
+.demo-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}.demo-actions button{font-size:12px;border:1px solid var(--line)}.demo-actions .demo-run{color:var(--accent);background:var(--selected)}
+@media(max-width:650px){#demo-grid{grid-template-columns:1fr}.demo-card{padding:12px}}
+#pages-assets .image-remember{display:flex;align-items:center;gap:5px;line-height:1.4}#pages-assets .image-remember input{width:auto}#pages-assets #image-forget{font-size:11px;border:1px solid var(--line);white-space:normal}
+#sidebar .side-bottom{max-height:55%;overflow:auto}
+.demo-links{display:flex;flex-wrap:wrap;gap:6px;padding-top:12px}.demo-links button{border:1px solid var(--line);font-size:12px}
+.demo-evidence{font-size:11px;line-height:1.5}.demo-evidence span{color:var(--muted)}.demo-card .demo-result{flex:none;font-size:11px}.demo-result[data-result=passed]{color:var(--accent)}.demo-result[data-result=failed]{color:#d99187}.demo-source{font-size:11px;color:var(--muted)}.demo-source summary{cursor:pointer}.demo-source pre{font:11px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:5px;color:var(--text)}
