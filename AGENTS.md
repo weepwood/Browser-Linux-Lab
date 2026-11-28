@@ -1,0 +1,15 @@
+# Browser Linux Lab 协作指南
+
+- 工作目录 /Volumes/data/Project/Browser-Linux-Lab；不修改其他仓库及 Obsidian 知识库。
+- 优先复用 Unkernel、xterm.js、Monaco 的正式 API，禁止模拟输出冒充真实 Guest。
+- 开发前核对 git status、SDK 类型声明与 docs/acceptance-m0-m3.md。使用固定依赖与锁文件。
+- 保护 /data/browser-linux-lab 及 IndexedDB；禁止自动重置、删除磁盘或忽略同步失败；同源单写入，退出前确认 sync。
+- 不启用未授权网络代理、宿主挂载、凭据注入或发布；Guest root 不视为可信安全边界。
+- UI 使用同一套 tokens、明确布局和动效中断，尊重 prefers-reduced-motion。
+- 小改动优先类型检查与定向测试；涉及运行时、存储或发布候选需真实浏览器 E2E。测试使用隔离上下文，不操作用户实际浏览器数据。
+- 中文 Git commit，本地迭代；无明确授权不推送、不合并、不打 Tag、不发布。
+- 记录版本、命令、实测结果及未覆盖边界，禁止将截图或成功构建等同于全面验收。
+
+## 2026-11-28 M0–M3 交接
+
+初始依赖基线后新建实际工作台；固定 Unkernel 0.2.0-261127-3b71fa5、Alpine 3.24.4、Monaco、xterm。独立 Worker、磁盘单写锁、真实 PTY、文件读写同步、离线 TinyCC。生产构建及 2 条 Edge E2E 通过。截图和日志保留 artifacts/（不加入 Git）。下一阶段优先目录树、文件导出与备份恢复、异常路径、UI 精修及 Linux 实验课程，不自动开启外网或云端。
