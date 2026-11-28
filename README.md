@@ -81,7 +81,7 @@ Unkernel：https://github.com/pithings/unkernel；SDK MIT、内核 GPL 等按包
 
 默认简体中文，页头 EN 切换英文。首次访问需要启用浏览器跨源隔离（自动），然后从 [固定上游镜像](https://github.com/pithings/unkernel/releases/download/v0.2.0-261127-3b71fa5/alpine.erofs) 下载 Alpine 文件，在网页选择镜像，校验成功后启动 Linux。镜像不上传；可选择在此浏览器记住镜像，刷新后重新校验并恢复，无需重复选择。关机后可单独清除镜像缓存。推荐使用支持 JSPI 的现代 Chrome/Edge。
 
-离线工具链：在本地 clone 此仓库后运行 `npm ci`、`npm run prepare:toolchain` 和（需要 Python/GCC/Make/Git 时）`npm run prepare:devtools`，在网页的离线 APK 多选框选择对应 `public/toolchain/` 或 `public/devtools/` 中的 APK 文件（可多次选择，安装时逐包校验）。GCC 仍受全盘备份容量限制。也可根据 scripts/devtools-lock.json 从固定上游 URL 分别获取 APK。
+离线工具链：在本地 clone 此仓库后运行 `npm ci`、`npm run prepare:toolchain` 和（需要 Python/GCC/Make/Git 时）`npm run prepare:devtools`，在网页的离线 APK 多选框选择对应 `public/toolchain/` 或 `public/devtools/` 中的 APK 文件（可多次选择，安装时逐包校验）。GCC 超过旧 128 MiB 内存格式时可使用新的流式文件备份；需要浏览器支持文件保存接口，运行中故障检查点仍有原限制。也可根据 scripts/devtools-lock.json 从固定上游 URL 分别获取 APK。
 
 公开 Pages 不直接再分发 Linux 内核、镜像或 APK；运行时通过版本固定的上游 npm CDN 加载。详见 [Pages 部署说明](docs/pages.md)。这是开发预览，不是生产安全环境或正式版本。
 
@@ -96,3 +96,7 @@ Unkernel：https://github.com/pithings/unkernel；SDK MIT、内核 GPL 等按包
 ## 专业系统实验室
 
 系统观察器支持实际 pagemap present 位与进程线程生命周期采样；网络支持多节点有界 ICMP/TCP 捕获、各节点 PCAP、TCP 标志与时序；示例项目库增加五个多文件 C 工程，性能工作台增加 30 样本排序对照及比较次数拟合，教学新增二分查找参数实验。见 [专项验收](docs/acceptance-advanced-lab.md)。上述均为有界教学实验，不等于完整内核追踪、生产数据库或原生 Linux 性能认证。
+
+## 专业分析、数学与大盘备份
+
+协议分析器支持真实捕获包筛选、字段树/hex 联动、单方向 TCP 已捕获字节重组和同节点连接时序。数据库实验包含 B+ 树、LSM 有序段、WAL 子进程故障；数学实验包含积分、概率、最短路径和动态规划；22 项课程增加依赖图和主动复习计划。关机后可通过支持文件保存接口的浏览器使用 .bllstream 流式备份，恢复逐批校验并只创建新磁盘；旧格式 128 MiB 上限不变，不支持差量链或中断续传。见 [专项验收](docs/acceptance-deep-lab.md)。

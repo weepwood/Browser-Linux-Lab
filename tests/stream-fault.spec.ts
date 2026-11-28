@@ -1,0 +1,23 @@
+import {test,expect} from '@playwright/test';
+test('failed incremental restore never publishes partial destination or alters original committed blocks',async({page})=>{
+ test.setTimeout(120000);await page.goto('/');await page.locator('#start').click();await expect(page.locator('#status')).toHaveAttribute('data-phase','ready',{timeout:60000});await expect(page.locator('#new')).toBeEnabled();await page.locator('#new').click();await page.locator('#name').fill('original-proof.sh');await page.getByRole('button',{name:'Create',exact:true}).click();await expect(page.locator('#new-dialog')).toBeHidden();await page.locator('#stop').click();await expect(page.locator('#status')).toHaveAttribute('data-phase','idle',{timeout:40000});
+ const hashOriginal=()=>page.evaluate(async()=>{
+ const db=await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open('kwdisk:browser-linux-lab-v1');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+ try{const tx=db.transaction('blocks','readonly'),store=tx.objectStore('blocks');const get=<T>(r:IDBRequest<T>)=>new Promise<T>((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});const [keys,values]=await Promise.all([get(store.getAllKeys()),get(store.getAll())]);return Object.fromEntries(await Promise.all(keys.map(async(k,i)=>[String(k),Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',values[i]))).map(x=>x.toString(16).padStart(2,'0')).join('')])))}finally{db.close()}
+ });
+ const before=await hashOriginal();expect(Object.keys(before).length).toBeGreaterThan(256);
+ await page.evaluate(()=>{Object.defineProperty(window,'showSaveFilePicker',{configurable:true,value:async()=>{const root=await navigator.storage.getDirectory();return root.getFileHandle('fault.bllstream',{create:true})}})});
+ await page.locator('#backup').click();await page.locator('#disk-stream').click();await expect(page.locator('#backup-status')).toContainText('流式备份完成',{timeout:60000});
+ // Fault injection into real IDB destination writes, only after first chunk; never touch source.
+ await page.evaluate(async()=>{let count=0;const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args:Parameters<typeof put>){if(this.name==='blocks'&&this.transaction.db.name.startsWith('kwdisk:browser-linux-lab-restored-')){count++;if(count===300){(window as unknown as {faultWrites:number}).faultWrites=count;throw new DOMException('Injected restore write failure','QuotaExceededError')}}return put.apply(this,args)};
+ const root=await navigator.storage.getDirectory(),f=await(await root.getFileHandle('fault.bllstream')).getFile(),dt=new DataTransfer();dt.items.add(f);const input=document.querySelector<HTMLInputElement>('#disk-input')!;input.files=dt.files;input.dispatchEvent(new Event('change'));
+ });
+ await expect(page.locator('#backup-status')).toContainText('Injected restore write failure',{timeout:60000});await expect(page.locator('#profile option')).toHaveCount(1);
+ expect(await page.evaluate(()=>(window as unknown as {faultWrites:number}).faultWrites)).toBe(300);expect(await hashOriginal()).toEqual(before);
+ console.log('injected failure after first batch; original '+Object.keys(before).length+' block hashes unchanged');
+ await page.locator('#close-backup').click();await page.locator('#start').click();await expect(page.locator('#status')).toHaveAttribute('data-phase','ready',{timeout:60000});await page.locator('#files').getByTitle('original-proof.sh').click();await page.locator('#run').click();await expect(page.locator('#output')).toContainText('Hello from Linux!');await expect(page.locator('#output')).toContainText('[exit 0]');await page.locator('#stop').click();await expect(page.locator('#status')).toHaveAttribute('data-phase','idle',{timeout:40000});
+});
+test('workspace sidebar supports keyboard resize, reload, collapse and reduced motion',async({page})=>{
+ await page.goto('/');const splitter=page.locator('#sidebar-splitter'),sidebar=page.locator('#sidebar');const width=async()=>Math.round((await sidebar.boundingBox())!.width);const initial=await width();await splitter.focus();await page.keyboard.press('ArrowRight');expect(await width()).toBe(initial+16);await page.reload();expect(await width()).toBe(initial+16);
+ await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#explorer').click();await expect(sidebar).toBeHidden();await expect(splitter).toBeHidden();await page.locator('#explorer').click();await expect(sidebar).toBeVisible();expect(await width()).toBe(initial+16);await page.screenshot({path:'artifacts/deep-desktop.png'});await page.setViewportSize({width:480,height:800});await expect(splitter).toBeHidden();expect(await width()).toBe(115);
+});

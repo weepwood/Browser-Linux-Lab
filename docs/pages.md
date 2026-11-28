@@ -8,4 +8,4 @@ GitHub Pages 默认不提供 COOP/COEP 自定义响应头。本项目在专用�
 
 中文界面覆盖主要工作台、窗口、文件操作、网络控件及课程导航；英文可通过页头 EN 切换（需先正常关机和保存编辑）。原始 Linux 命令、编译输出、错误日志、课程英文实验名等不翻译；不更改 Guest locale 包、不安装中文输入法或语音识别/合成。
 
-构建：npm ci；npm run build:pages。专用输出 dist-pages/，与本地 dist/ 分开。发布仍为开发预览；GCC 后大盘备份限制、Firefox/Safari 及完整许可审查未解决。
+构建：npm ci；npm run build:pages。专用输出 dist-pages/，与本地 dist/ 分开。发布仍为开发预览；关机后的 GCC 大盘可使用独立流式备份（支持文件保存接口的浏览器）；旧格式及运行中故障检查点的容量限制、Firefox/Safari 及完整许可审查仍未解决。

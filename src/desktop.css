@@ -101,3 +101,23 @@
 .rail button{display:grid;place-items:center}.rail button svg{flex:none}
 .capture-summary{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.capture-summary>div{min-width:100px;flex:1;border:1px solid var(--line);border-radius:6px;padding:8px;display:grid;gap:5px}.capture-summary span{font-size:11px;color:var(--muted)}
 .comparison-chart{margin:12px 0;display:grid;gap:10px}.comparison-group{display:grid;gap:4px;font-size:11px}.comparison-row{display:grid;grid-template-columns:60px minmax(0,1fr) 85px;gap:8px;align-items:center}.comparison-row>div{height:7px;background:var(--selected);border-radius:3px;overflow:hidden}.comparison-row>div>div{height:100%;background:var(--accent);min-width:1px}.comparison-row>div>.insertion{opacity:.55}.comparison-row code{text-align:right}
+/* Structured packet analyzer: bounded independent scroll regions. */
+#packet-inspector{margin-top:12px;display:grid;gap:8px}#packet-inspector input{max-width:100%;background:var(--bg);border:1px solid var(--line);padding:8px;border-radius:6px;color:var(--text)}
+.packet-list{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:6px}.packet-row{width:100%;display:block;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:11px/1.5 monospace;padding:7px;border-bottom:1px solid var(--line)}.packet-row[aria-current=true]{background:var(--selected);box-shadow:inset 2px 0 var(--accent)}
+.packet-details{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,1fr);gap:8px}.packet-details>div,.packet-details pre{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:9px;margin:0;font-size:11px;overflow-wrap:anywhere;white-space:pre-wrap}.packet-details>pre:last-child{grid-column:1/-1}.packet-field{display:block;width:100%;text-align:left;font:11px/1.4 monospace;padding:5px;overflow-wrap:anywhere}.byte-selected{background:var(--accent);color:var(--bg)}
+.bplus-level{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:8px 0}.bplus-level span{font:12px monospace;border:1px solid var(--line);padding:8px;background:var(--selected);border-radius:5px}
+#storage-result pre,#math-result pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace}#math-result svg{width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+#study-plan{margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:8px}#study-dependency{padding:8px;max-height:300px;overflow:auto}.study-dependencies{display:grid;gap:4px}.study-node{display:grid;gap:3px;text-align:left;border:1px solid var(--line);border-radius:5px}.study-node small{font-size:11px;color:var(--muted)}.review-ratings{display:flex;flex-wrap:wrap;gap:6px}.review-ratings button{border:1px solid var(--line)}
+@media(max-width:700px){.packet-details{grid-template-columns:1fr}}
+#sidebar-splitter{width:5px;flex:none;cursor:col-resize;touch-action:none;background:transparent;position:relative}
+#sidebar-splitter:hover,#sidebar-splitter:focus-visible{background:var(--accent);opacity:.6}
+#sidebar-splitter[hidden]{display:none}
+.connection-timeline{grid-column:1/-1;max-height:210px;overflow:auto;border:1px solid var(--line);padding:8px;border-radius:6px;font:11px/1.6 monospace}.connection-timeline>div{padding:3px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.packet-details details summary{font-weight:600;margin:6px 0;color:var(--muted);cursor:pointer}
+@media(max-width:700px){#sidebar-splitter{display:none}}
+.packet-details>pre:nth-child(3){grid-column:1/-1}
+#course-dialog .dialog-head{position:sticky;top:-16px;z-index:2;background:var(--surface);padding-top:8px}
+#math-result>p{font-variant-numeric:tabular-nums;line-height:1.65}
+#math-result details summary{color:var(--muted);cursor:pointer;margin-top:8px}
+#study-dependency>svg{width:100%;min-width:600px;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;margin:8px 0}#study-dependency>svg g{cursor:pointer}#study-dependency>svg g:hover rect{stroke:var(--accent)}
+#storage-source{max-height:280px;overflow:auto;white-space:pre-wrap;font:11px/1.5 monospace}
