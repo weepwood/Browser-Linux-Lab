@@ -33,6 +33,7 @@ export class WorkspaceRoutes{
    this.pages.set(id,page);this.stage.append(page);
   }
   root.querySelector('.workbench')!.append(this.stage);
+  window.addEventListener('resize',()=>{const route=routes.find(r=>r[0]===this.current),nav=route&&this.root.querySelector<HTMLElement>('#'+route[5]);if(nav){this.indicator.style.transform='translateY('+nav.offsetTop+'px)';this.indicator.style.height=nav.offsetHeight+'px'}});
   window.addEventListener('popstate',()=>this.apply(this.fromLocation(),true));
   window.addEventListener('hashchange',()=>{const target=this.fromLocation();if(target!==this.current)this.apply(target,true)});
  }

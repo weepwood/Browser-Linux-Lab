@@ -3,6 +3,20 @@
 // is copied. Ghosts are inert, bounded and removed at every cancellation.
 type R=readonly [number,number,number,number,number];
 const ROWS=24;
+const svgNS='http://www.w3.org/2000/svg';
+const iconTags=new Set(['svg','path','circle','rect','line','polyline','polygon','ellipse','g']);
+const iconAttrs=new Set(['viewBox','width','height','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','d','cx','cy','r','rx','ry','x','y','x1','x2','y1','y2','points','transform']);
+function copyIcon(source:SVGElement):SVGElement{
+ if(!iconTags.has(source.localName))throw Error('Unsupported icon geometry');
+ const el=document.createElementNS(svgNS,source.localName);
+ for(const a of source.attributes)if(iconAttrs.has(a.name)){
+  if(/url\s*\(/i.test(a.value))throw Error('External icon paint refused');
+  el.setAttribute(a.name,a.value);
+ }
+ for(const child of source.children){if(!(child instanceof SVGElement))throw Error('Unsupported icon content');el.append(copyIcon(child))}
+ return el;
+}
+
 const props=['display','box-sizing','flex-direction','flex','align-items','justify-content','gap','padding','margin','border','border-radius','background','color','font','line-height','letter-spacing','white-space','overflow','overflow-wrap','text-align','min-height','max-height','min-width','max-width','width','height','position','top','right','bottom','left','opacity'];
 export class GenieMesh{
  private root:HTMLDivElement;
@@ -10,13 +24,16 @@ export class GenieMesh{
  private width:number;
  private height:number;
  constructor(el:HTMLDialogElement,base:R){
-  if(el.querySelector('iframe,canvas,video,img,svg')||el.querySelectorAll('*').length>160||base[2]<1||base[3]<1)throw Error('Window not eligible for DOM mesh');
+  if(el.querySelector('iframe,canvas,video,img,svg:not(.ui-icon)')||el.querySelectorAll('*').length>160||base[2]<1||base[3]<1)throw Error('Window not eligible for DOM mesh');
   this.width=base[2];this.height=base[3];
   const template=document.createElement('div');
   const copy=(from:HTMLElement,to:HTMLElement)=>{
    const computed=getComputedStyle(from);for(const key of props)to.style.setProperty(key,computed.getPropertyValue(key));
    for(const child of from.childNodes){
     if(child.nodeType===Node.TEXT_NODE){to.append(document.createTextNode(child.textContent??''));continue}
+    if(child instanceof SVGElement&&child.matches('svg.ui-icon')){
+     const safe=copyIcon(child);safe.setAttribute('aria-hidden','true');const style=getComputedStyle(child);safe.style.width=style.width;safe.style.height=style.height;safe.style.color=style.color;safe.style.flexShrink=style.flexShrink;to.append(safe);continue;
+    }
     if(!(child instanceof HTMLElement)||child.hidden)continue;
     // All content is represented by inert elements; select displays its selected value.
     const next=document.createElement(child.tagName==='PRE'?'pre':child.tagName==='LABEL'?'div':'span');

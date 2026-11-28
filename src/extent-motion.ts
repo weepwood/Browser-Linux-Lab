@@ -3,7 +3,8 @@
 type Axis='width'|'height';
 type Motion={frame:number;position:number;velocity:number;end:number;last:number;axis:Axis;finish:()=>void};
 export class ExtentMotion{
- private states=new WeakMap<HTMLElement,Motion>();
+ private states=new Map<HTMLElement,Motion>();
+ constructor(){document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const state of [...this.states.values()]){cancelAnimationFrame(state.frame);state.finish()}})}
  has(el:HTMLElement){return this.states.has(el)}
  animate(el:HTMLElement,axis:Axis,show:boolean,target:number){
   const previous=this.states.get(el),from=previous?.position??(el.hidden?0:el.getBoundingClientRect()[axis]),velocity=previous?.velocity??0;

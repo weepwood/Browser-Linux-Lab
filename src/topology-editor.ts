@@ -3,8 +3,8 @@ import {example,validateTopology,type Topology} from './topology';
 const ns='http://www.w3.org/2000/svg';
 const svg=<K extends keyof SVGElementTagNameMap>(tag:K,attrs:Record<string,string|number>)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el};
 const layout=new Map<string,{x:number;y:number}>();
-export function topologyGraph(t:Topology,root:HTMLElement,observed=false){
- root.replaceChildren();const label=document.createElement('p');label.className='muted';label.textContent=tr(observed?'Observed experiment configuration · routes and ICMP verified':'Draft topology · not yet executed');root.append(label);
+export function topologyGraph(t:Topology,root:HTMLElement,observed:false|'icmp'|'tcp'=false){
+ root.replaceChildren();const label=document.createElement('p');label.className='muted';label.textContent=observed==='tcp'?(chinese?'已执行拓扑 · TCP 捕获结果见协议分析':'Executed topology · TCP evidence in packet analysis'):tr(observed?'Observed experiment configuration · routes and ICMP verified':'Draft topology · not yet executed');root.append(label);
  const image=svg('svg',{viewBox:'0 0 680 240',role:'img','aria-label':'Network topology'});
  const pos=new Map(t.nodes.map((n,i)=>{const angle=-Math.PI/2+i*2*Math.PI/t.nodes.length;return [n,layout.get(n)??{x:340+240*Math.cos(angle),y:120+75*Math.sin(angle)}]}));
  const edges:{link:Topology['links'][number];line:SVGLineElement;rect:SVGRectElement;text:SVGTextElement}[]=[];
@@ -18,7 +18,7 @@ export function topologyGraph(t:Topology,root:HTMLElement,observed=false){
  g.addEventListener('keydown',e=>{const p=pos.get(name)!;const delta:Record<string,number[]>={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]};const d=delta[e.key];if(d){e.preventDefault();move(p.x+d[0],p.y+d[1])}})
  }}
  draw();
- if(observed){const target=t.links.find(l=>t.ping.to==='10.79.'+l.subnet+'.1'||t.ping.to==='10.79.'+l.subnet+'.2');const destination=target&&(t.ping.to.endsWith('.1')?target.a:target.b);const a=pos.get(t.ping.from),b=destination&&pos.get(destination);
+ if(observed==='icmp'){const target=t.links.find(l=>t.ping.to==='10.79.'+l.subnet+'.1'||t.ping.to==='10.79.'+l.subnet+'.2');const destination=target&&(t.ping.to.endsWith('.1')?target.a:target.b);const a=pos.get(t.ping.from),b=destination&&pos.get(destination);
  if(a&&b){const note=document.createElement('p');note.className='muted';note.textContent='ICMP 请求/应答端点示意 · 捕获于源节点，不代表逐跳抓包';root.append(note);
  const path=svg('path',{d:'M '+a.x+' '+a.y+' Q 340 30 '+b.x+' '+b.y,fill:'none',stroke:'var(--accent)','stroke-dasharray':'5 4','stroke-opacity':'.7'});image.append(path);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const dot=svg('circle',{r:5,fill:'var(--accent)'}),motion=svg('animateMotion',{dur:'1.5s',path:path.getAttribute('d')!,repeatCount:1,fill:'freeze'});dot.append(motion);image.append(dot)}
@@ -28,7 +28,7 @@ export function topologyGraph(t:Topology,root:HTMLElement,observed=false){
 }
 export function bindTopologyEditor(root:HTMLElement,input:HTMLTextAreaElement){
  const read=()=>{if(input.value.length>16384)throw Error('Topology exceeds 16 KiB');return validateTopology(JSON.parse(input.value))};
- function write(t:Topology){input.value=JSON.stringify(t,null,2);render()}
+ function write(t:Topology){if(input.disabled)throw Error('Experiment running; topology is locked');input.value=JSON.stringify(t,null,2);render()}
  function render(){
   root.replaceChildren();let t:Topology;try{t=read()}catch(e){const error=document.createElement('p');error.textContent='Invalid draft: '+String(e);root.append(error);return}
   const graph=document.createElement('div');topologyGraph(t,graph);root.append(graph);
