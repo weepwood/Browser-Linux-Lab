@@ -23,11 +23,15 @@ static void *work(void *arg) {
 }
 int main(void){pthread_t a,b;if(pthread_create(&a,0,work,0)||pthread_create(&b,0,work,0))return 1;pthread_join(a,0);pthread_join(b,0);printf("count=%d\\n",count);return count!=2000;}
 `,'count=2000'),
- c('schedule','Scheduling · yield','Test sched_yield; report policy-query support separately, not deterministic ordering.',`#include <sched.h>
+ c('schedule','Scheduling · yield','Compare musl policy wrapper with raw kernel syscall; yield does not prove ordering.',`#define _GNU_SOURCE
+#include <sched.h>
+#include <sys/syscall.h>
 #include <stdio.h>
 #include <errno.h>
 #include <unistd.h>
-int main(void){errno=0;int p=sched_getscheduler(0);if(p<0)printf("policy query unavailable: errno=%d\\n",errno);else printf("policy=%d\\n",p);if(sched_yield()!=0){perror("sched_yield");return 1;}puts("yield=ok");return 0;}
+int main(void){errno=0;int p=sched_getscheduler(0);printf("libc policy=%d errno=%d\\n",p,p<0?errno:0);
+ errno=0;long raw=syscall(SYS_sched_getscheduler,0);printf("raw policy=%ld errno=%d\\n",raw,raw<0?errno:0);
+ if(raw<0||sched_yield()!=0){perror("scheduler");return 1;}puts("yield=ok");return 0;}
 `,'yield=ok'),
  c('socket','Socket · local stream','Local AF_UNIX socket pair; no outside network.',`#include <sys/socket.h>
 #include <unistd.h>

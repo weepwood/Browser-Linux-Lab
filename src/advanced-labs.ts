@@ -74,6 +74,7 @@ int main(void){char dir[]="/data/browser-linux-lab/.txn.XXXXXX";if(!mkdtemp(dir)
  c('capabilities','Kernel capability matrix','Guest-only probe: socket, temporary TUN/TAP (closed immediately), child-only network namespace, scheduler query.',`#define _GNU_SOURCE
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <net/if.h>
@@ -90,6 +91,6 @@ int main(void){char dir[]="/data/browser-linux-lab/.txn.XXXXXX";if(!mkdtemp(dir)
 int main(void){int r=socket(AF_INET,SOCK_STREAM,0);printf("AF_INET TCP: %s errno=%d\\n",r>=0?"available":"unavailable",r<0?errno:0);if(r>=0)close(r);
  for(int i=0;i<2;i++){r=open("/dev/net/tun",O_RDWR);int err=errno;if(r>=0){struct ifreq req={0};req.ifr_flags=(i?IFF_TAP:IFF_TUN)|IFF_NO_PI;int ret=ioctl(r,TUNSETIFF,&req);err=ret<0?errno:0;close(r);printf("%s ioctl: %s errno=%d\\n",i?"TAP":"TUN",ret==0?"available":"unavailable",err);}else printf("%s open: unavailable errno=%d\\n",i?"TAP":"TUN",err);}
  struct stat s; r=stat("/proc/self/ns/net",&s);printf("net namespace entry: %s errno=%d\\n",r==0?"present":"absent",r?errno:0);fflush(stdout);pid_t child=fork();if(child==0){r=unshare(CLONE_NEWNET);printf("net unshare: %s errno=%d\\n",r==0?"available":"unavailable",r?errno:0);fflush(stdout);_exit(0);}if(child>0){int status;waitpid(child,&status,0);}else perror("namespace fork");
- r=sched_getscheduler(0);printf("sched_getscheduler: %d errno=%d\\n",r,r<0?errno:0);puts("probe=complete");return 0;}
+ r=sched_getscheduler(0);printf("libc sched_getscheduler: %d errno=%d\\n",r,r<0?errno:0);errno=0;long policy=syscall(SYS_sched_getscheduler,0);printf("raw sched_getscheduler: %ld errno=%d\\n",policy,policy<0?errno:0);puts("probe=complete");return 0;}
 `,'probe=complete')
 ];

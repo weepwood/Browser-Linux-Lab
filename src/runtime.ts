@@ -8,6 +8,7 @@ function markSuspect(name:string){try{localStorage.setItem(faultKey(name),new Da
 function clearSuspect(name:string){try{localStorage.removeItem(faultKey(name))}catch{}}
 export class Runtime extends EventTarget {
   diskName='browser-linux-lab'; phase:Phase='idle'; detail='Kernel stopped'; kernel?:WorkerKernel; pty?:Pty; diskError=false;
+  faultDetached=false;
   private sessions=new Set<Pty>();
   private release?:()=>void; private lockTask?:Promise<void>; private generation=0; private diskErrorEpoch=0;
   private set(phase:Phase,detail:string){this.phase=phase;this.detail=detail;this.dispatchEvent(new Event('change'))}
@@ -25,7 +26,7 @@ export class Runtime extends EventTarget {
   async start(){
     if(!['idle','error'].includes(this.phase)||this.kernel)return;
     if(suspectDisk(this.diskName)){this.diskError=true;this.set('error','Suspect disk quarantined. Export its committed blocks and restore as a new disk.');return}
-    const gen=++this.generation;this.diskError=false;this.set('checking','Checking WebAssembly and JSPI');
+    const gen=++this.generation;this.diskError=false;this.faultDetached=false;this.set('checking','Checking WebAssembly and JSPI');
     try{
       const {checkSupport,createKernel}=await import('unkernel/web');
       const support=await checkSupport();if(!support.ok)throw Error(support.problems.join('; '));
@@ -52,6 +53,7 @@ export class Runtime extends EventTarget {
   async openTerminal(cols:number,rows:number){this.assertWritable();if(!this.kernel)throw Error('Kernel not ready');this.pty=await this.kernel.spawn('/bin/sh',[],{user:'root',cwd:WORKSPACE,cols,rows,env:{TERM:'xterm-256color',PS1:'lab:\\w # '}});const p=this.pty;this.sessions.add(p);void p.ended.finally(()=>this.sessions.delete(p)).catch(()=>{});return p}
   async shutdown(){
     if(this.phase!=='ready'||!this.kernel)return;
+    if(this.diskError){this.set('ready','Faulted storage: export edits and prepare a recovery checkpoint before ending the session.');return}
     const vm=this.kernel;this.set('stopping','Flushing persistent disk');
     try{await Promise.allSettled([...this.sessions].map(p=>p.close()));await this.confirmFlush();void vm.exec('poweroff',[],{user:'root',timeout:5000}).then(r=>{if(r.exitCode!==0&&this.kernel===vm)this.detail='Guest poweroff returned '+r.exitCode+': '+r.stderr}).catch(()=>{});
       await Promise.race([vm.exited,new Promise<never>((_,reject)=>setTimeout(()=>reject(Error('Clean shutdown timed out; retry without discarding data.')),20000))]);}
@@ -60,8 +62,11 @@ export class Runtime extends EventTarget {
   assertWritable(){if(this.phase!=='ready'||this.diskError)throw Error('Workspace writes suspended; retry disk sync first')}
   private async confirmFlush(){
     const vm=this.kernel,epoch=this.diskErrorEpoch;
-    if(!vm||!vm.disks.some(d=>d.kind==='data'&&d.persistent&&!d.detached)||!await vm.sync({timeout:15000})||epoch!==this.diskErrorEpoch){
-      this.diskError=true;this.diskErrorEpoch++;markSuspect(this.diskName);this.detail='Disk sync not confirmed';this.dispatchEvent(new Event('change'));throw Error(this.detail)
+    let ok=false,why='';
+    try{ok=!!vm&&vm.disks.some(d=>d.kind==='data'&&d.persistent&&!d.detached)&&await vm.sync({timeout:15000})&&epoch===this.diskErrorEpoch&&this.kernel===vm}
+    catch(e){why=': '+String(e)}
+    if(!ok){
+      this.diskError=true;this.diskErrorEpoch++;markSuspect(this.diskName);this.detail='Disk sync not confirmed'+why;this.dispatchEvent(new Event('change'));throw Error(this.detail)
     }
   }
   async inspectFault(){
@@ -71,8 +76,28 @@ export class Runtime extends EventTarget {
     const logs=await this.exec('sh',['-c','dmesg 2>&1 | tail -60'],{timeout:5000});
     return JSON.stringify({profile:this.diskName,disks:vm.disks,mounts,guestLog:logs.stdout||logs.stderr},null,2)
   }
+  // Explicit recovery handoff: detach only after user authorization. This is
+  // irreversible for the current VM and is not a clean filesystem shutdown.
+  async detachFaultedStore(){
+    if(this.phase!=='ready'||!this.kernel||!this.diskError)throw Error('No faulted running disk');
+    if(this.faultDetached)return;
+    const vm=this.kernel,disk=vm.disks.find(d=>d.kind==='data'&&d.persistent&&!d.detached);
+    if(!disk)throw Error('Persistent disk unavailable');
+    if(!markSuspect(this.diskName))throw Error('Cannot persist quarantine marker; export committed blocks instead');
+    await vm.detachDisk(disk.index);
+    if(this.kernel!==vm)throw Error('Kernel ended during detach');
+    this.faultDetached=true;
+    this.set('ready','Persistent store detached. Export checkpoint; unflushed Guest writes are not recoverable from it.');
+  }
+  async endFaultedSession(){
+    if(!this.kernel||!this.diskError||!this.faultDetached||this.phase!=='ready')throw Error('Prepare detached checkpoint first');
+    const vm=this.kernel;this.set('stopping','Ending detached faulted session (not clean shutdown)');
+    try{await vm.stop({code:1,reason:'User-authorized fault recovery handoff'});await vm.exited}
+    catch(e){if(this.kernel===vm)this.set('ready','Fault session termination unconfirmed: '+String(e));throw e}
+  }
   async retrySync(){
     if(!this.kernel||this.phase!=='ready')throw Error('Kernel not ready');
+    if(this.faultDetached)throw Error('Detached disk cannot resume persistent writes');
     await this.confirmFlush();
     // A failed block write can abort the ext4 journal or remount read-only even
     // when a subsequent host flush succeeds. Do not re-enable writes blindly.

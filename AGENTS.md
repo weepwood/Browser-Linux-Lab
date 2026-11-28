@@ -26,3 +26,7 @@
 ## 2026-11-28 第四批交接
 
 基于 774f435，已提交块恢复采用固定 SDK IndexedDB schema 的单次 readonly 事务，校验 identity、块尺寸和 128 MiB 限制；未确认编辑另行导出，原盘故障标记尽力跨刷新保留，禁止启动已标记原盘。隔离测试实际证明独立恢复盘可启动、已确认文件可执行，原盘块摘要完全不变；Guest dmesg 实证 JBD2 journal abort，原位安全关机仍未完整解决。不得通过自动 stop、清空、强制重挂载或在挂载盘 fsck 规避；先保护数据及独立恢复，故障原盘操作需明确授权。新增 WindowRegistry、弹簧状态重定向、resize 与吸附预览，七项底层实验/探测（累计 22），TUN/TAP 双向数据、veth 跨 namespace ICMP、TCP 背压、缺页与 futex 实测；eBPF/io_uring/sched_getscheduler 返回 ENOSYS。Monaco 首次打开文件时按需加载，初始 JS 约 410 kB。验收与边界见 docs/acceptance-round4.md，中文本地提交，不发布。
+
+## 2026-11-28 第五批交接
+
+基于 19de0a3：批量脏编辑导出、显式 detach/checkpoint/end 故障协议、离线 e2fsprogs 检查及独立修复工具。只读初查 exit 0 仍报告未回放日志，修复副本 exit 1、再次只读五阶段通过，原始备份摘要不变，修复包实测独立 Edge 启动执行已确认文件并正常关机。原位修复、真实断电和任意损坏恢复未认证。新增 22 项四阶段课程、真实 Guest 网络状态/IPv4 UDP 捕获解析/veth 实测拓扑；普通窗口几何记忆、Dock 弹簧与曲线剪裁，非真正纹理曲面 Genie。关键纠错：musl v1.2.6 sched_getscheduler 是 ENOSYS stub；raw syscall 查询成功，不能再写作内核不支持。固定上游 defconfig 禁用 eBPF/io_uring，实际 ENOSYS。源代码、命令、限制、许可边界见 docs/acceptance-round5.md。保护原盘、不自动强停、不修改其他项目、不推送合并发布。

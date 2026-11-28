@@ -17,7 +17,7 @@ export class WindowRegistry{
  }
  register(id:string,el:HTMLDialogElement,tile:HTMLElement){
   if(this.windows.has(id))throw Error('Duplicate desktop window: '+id);
-  const w=new FloatingWindow(el,tile,()=>this.raise(id),s=>this.showPreview(s));this.windows.set(id,w);this.order.push(id);this.raise(id);return w
+  const w=new FloatingWindow(id,el,tile,()=>this.raise(id),s=>this.showPreview(s));this.windows.set(id,w);this.order.push(id);this.raise(id);return w
  }
  raise(id:string){this.order=this.order.filter(x=>x!==id);this.order.push(id);this.order.forEach((key,i)=>this.windows.get(key)?.setLayer(30+i))}
  showPreview(side?:Snap){this.preview.hidden=!side;if(side){const [left,top,width,height]=snapRect(side);Object.assign(this.preview.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})}}
@@ -25,7 +25,7 @@ export class WindowRegistry{
 export class FloatingWindow{
  private frame=0;private position?:Rect;private velocity:Rect=[0,0,0,0,0];private target?:Rect;private base?:Rect;private last=0;
  private shown=false;private maximized=false;private snapped?:Snap;private restore?:Rect;
- constructor(private el:HTMLDialogElement,private tile:HTMLElement,private raise:()=>void,private preview:(s?:Snap)=>void){
+ constructor(private id:string,private el:HTMLDialogElement,private tile:HTMLElement,private raise:()=>void,private preview:(s?:Snap)=>void){
   el.classList.add('floating-window');el.addEventListener('pointerdown',raise);
   const head=el.querySelector<HTMLElement>('.dialog-head')!;
   let drag:{x:number;y:number;left:number;top:number}|undefined;let candidate:Snap|undefined;
@@ -39,21 +39,27 @@ export class FloatingWindow{
    el.style.top=clamp(drag.top+e.clientY-drag.y,52,innerHeight-86)+'px';
    candidate=e.clientY<42?'max':e.clientX<28?'left':e.clientX>innerWidth-28?'right':undefined;this.preview(candidate)
   });
-  const end=(e:PointerEvent)=>{if(drag&&e.type==='pointerup'&&candidate){if(candidate==='max')this.maximize();else this.snap(candidate)}drag=undefined;candidate=undefined;this.preview()};
+  const end=(e:PointerEvent)=>{if(drag&&e.type==='pointerup'&&candidate){if(candidate==='max')this.maximize();else this.snap(candidate)}drag=undefined;candidate=undefined;this.preview();this.remember()};
   head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);head.addEventListener('lostpointercapture',end);
   const handle=document.createElement('button');handle.type='button';handle.className='window-resize';handle.setAttribute('aria-label','Resize '+tile.title+' window');el.append(handle);
   let size:{x:number;y:number;r:Rect}|undefined;
   handle.addEventListener('pointerdown',e=>{if(e.button!==0||this.maximized||innerWidth<700)return;const r=rect(el.getBoundingClientRect());this.stopMotion();this.place(r);this.snapped=undefined;size={x:e.clientX,y:e.clientY,r};handle.setPointerCapture(e.pointerId);e.preventDefault()});
   handle.addEventListener('pointermove',e=>{if(!size||!handle.hasPointerCapture(e.pointerId))return;const r=size.r;this.place([r[0],r[1],clamp(r[2]+e.clientX-size.x,260,innerWidth-r[0]-8),clamp(r[3]+e.clientY-size.y,160,innerHeight-r[1]-58),1])});
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(type,()=>{size=undefined});
-  handle.addEventListener('keydown',e=>{if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.key)||this.maximized||innerWidth<700)return;e.preventDefault();const r=rect(el.getBoundingClientRect());this.stopMotion();this.snapped=undefined;this.place([r[0],r[1],clamp(r[2]+(e.key==='ArrowRight'?16:e.key==='ArrowLeft'?-16:0),260,innerWidth-r[0]-8),clamp(r[3]+(e.key==='ArrowDown'?16:e.key==='ArrowUp'?-16:0),160,innerHeight-r[1]-58),1])});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(type,()=>{size=undefined;this.remember()});
+  handle.addEventListener('keydown',e=>{if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.key)||this.maximized||innerWidth<700)return;e.preventDefault();const r=rect(el.getBoundingClientRect());this.stopMotion();this.snapped=undefined;this.place([r[0],r[1],clamp(r[2]+(e.key==='ArrowRight'?16:e.key==='ArrowLeft'?-16:0),260,innerWidth-r[0]-8),clamp(r[3]+(e.key==='ArrowDown'?16:e.key==='ArrowUp'?-16:0),160,innerHeight-r[1]-58),1]);this.remember()});
   el.addEventListener('cancel',e=>{e.preventDefault();this.hide()})
  }
  setLayer(n:number){this.el.style.zIndex=String(n)}
+ private remember(){if(!this.shown||this.frame||innerWidth<700||this.snapped)return;const r=rect(this.el.getBoundingClientRect());try{localStorage.setItem('lab-window-v1:'+this.id,JSON.stringify(r.slice(0,4)))}catch{}}
+ private loadGeometry(){if(innerWidth<700)return;let r:number[]|undefined;try{const parsed=JSON.parse(localStorage.getItem('lab-window-v1:'+this.id)||'null');if(Array.isArray(parsed)&&parsed.length===4&&parsed.every(Number.isFinite))r=parsed}catch{}const b=bounds();const w=clamp(r?.[2]??470,260,b.w),h=clamp(r?.[3]??300,160,b.h);this.place([clamp(r?.[0]??(b.x+(b.w-w)/2),b.x,b.x+b.w-w),clamp(r?.[1]??(b.y+(b.h-h)/2),b.y,b.y+b.h-h),w,h,1])}
  private place(r:Rect){Object.assign(this.el.style,{left:r[0]+'px',top:r[1]+'px',width:r[2]+'px',height:r[3]+'px',margin:'0',right:'auto',bottom:'auto'})}
- private stopMotion(){if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;this.position=undefined;this.target=undefined;this.base=undefined;this.velocity=[0,0,0,0,0];this.el.style.transform='';this.el.style.opacity=''}
- private render(){if(!this.position||!this.base)return;const p=this.position,b=this.base;this.el.style.transform='translate('+(p[0]-b[0])+'px,'+(p[1]-b[1])+'px) scale('+Math.max(.02,p[2]/b[2])+','+Math.max(.02,p[3]/b[3])+')';this.el.style.opacity=String(clamp(p[4],0,1))}
- private finish(){const hide=!this.shown;this.stopMotion();if(hide&&this.el.open)this.el.close()}
+ private stopMotion(){if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;this.position=undefined;this.target=undefined;this.base=undefined;this.velocity=[0,0,0,0,0];this.el.style.transform='';this.el.style.opacity='';this.el.style.clipPath=''}
+ private render(){if(!this.position||!this.base)return;const p=this.position,b=this.base;this.el.style.transform='translate('+(p[0]-b[0])+'px,'+(p[1]-b[1])+'px) scale('+Math.max(.02,p[2]/b[2])+','+Math.max(.02,p[3]/b[3])+')';this.el.style.opacity=String(clamp(p[4],0,1));
+  // Curved silhouette is driven by the same spring, not a separate fixed-time effect.
+  const strength=Math.max(0,Math.min(.38,(1-p[4])*.48));
+  if(strength>.01){const points:string[]=[];for(let i=0;i<=12;i++){const y=i/12;points.push((strength*100*y*y).toFixed(2)+'% '+(y*100).toFixed(2)+'%')}for(let i=12;i>=0;i--){const y=i/12;points.push((100-strength*100*y*y).toFixed(2)+'% '+(y*100).toFixed(2)+'%')}this.el.style.clipPath='polygon('+points.join(',')+')'}else this.el.style.clipPath=''
+ }
+ private finish(){const hide=!this.shown;this.stopMotion();if(hide&&this.el.open)this.el.close();else this.remember()}
  private tick=(now:number)=>{
   if(!this.position||!this.target)return;let dt=Math.min(.064,Math.max(0,(now-this.last)/1000));this.last=now;
   // Stable semi-implicit integration with <= 4 ms substeps.
@@ -76,11 +82,11 @@ export class FloatingWindow{
  show(){
   if(this.shown){this.raise();return}
   const from=this.position?.slice() as Rect|undefined??rect(this.tile.getBoundingClientRect(),0);
-  this.el.style.transform='';this.el.style.opacity='';if(!this.el.open)this.el.show();
+  this.el.style.transform='';this.el.style.opacity='';if(!this.el.open){this.el.show();if(!this.snapped)this.loadGeometry()}
   this.shown=true;this.raise();this.el.inert=false;this.tile.setAttribute('aria-pressed','true');const base=rect(this.el.getBoundingClientRect());
   this.retarget(from,base,base)
  }
- hide(){if(!this.shown)return;const from=this.position?.slice() as Rect|undefined??rect(this.el.getBoundingClientRect());
+ hide(){if(!this.shown)return;this.remember();const from=this.position?.slice() as Rect|undefined??rect(this.el.getBoundingClientRect());
   this.shown=false;this.el.inert=true;this.tile.setAttribute('aria-pressed','false');this.tile.focus();this.el.style.transform='';this.el.style.opacity='';
   const base=rect(this.el.getBoundingClientRect()),to=rect(this.tile.getBoundingClientRect(),0);this.retarget(from,to,base)
  }
@@ -91,6 +97,10 @@ export class FloatingWindow{
 }
 export function magnifyDock(dock:HTMLElement){
  const buttons=Array.from(dock.querySelectorAll<HTMLButtonElement>('button'));
- dock.addEventListener('pointermove',e=>{if(reduced()||e.pointerType==='touch')return;for(const b of buttons){const r=b.getBoundingClientRect();const d=Math.abs(e.clientX-(r.left+r.width/2));b.style.setProperty('--dock-scale',String(1+.23*Math.exp(-Math.pow(d/75,2))))}});
- dock.addEventListener('pointerleave',()=>buttons.forEach(b=>b.style.removeProperty('--dock-scale')))
+ const states=buttons.map(b=>({b,x:1,v:0,target:1}));let raf=0,last=0;
+ const tick=(now:number)=>{const dt=Math.min(.032,(now-last)/1000);last=now;let moving=false;for(const s of states){s.v+=(300*(s.target-s.x)-32*s.v)*dt;s.x+=s.v*dt;if(Math.abs(s.target-s.x)<.001&&Math.abs(s.v)<.01){s.x=s.target;s.v=0}else moving=true;s.b.style.setProperty('--dock-scale',String(s.x))}raf=moving?requestAnimationFrame(tick):0};
+ const start=()=>{if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}};
+ const reset=()=>{for(const s of states)s.target=1;start()};
+ dock.addEventListener('pointermove',e=>{if(reduced()||e.pointerType==='touch'){reset();return}const r=dock.getBoundingClientRect();for(const s of states){const d=Math.abs(e.clientX-(r.left+s.b.offsetLeft+s.b.offsetWidth/2));s.target=1+.23*Math.exp(-Math.pow(d/75,2))}start()});
+ dock.addEventListener('pointerleave',reset);
 }

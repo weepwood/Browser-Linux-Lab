@@ -30,7 +30,7 @@ int main(void){
  unsigned char b[1500];int n=-1;struct pollfd p={fd,POLLIN,0};
  for(int i=0;i<8;i++){if(poll(&p,1,1000)!=1)break;n=read(fd,b,sizeof(b));if(n>=31&&b[0]==0x45&&b[9]==17&&b[20]==0x98&&b[21]==0x59)break;n=-1;}
  if(n<31||memcmp(b+28,"lab",3))return 9;
- printf("IPv4 version=%d protocol=%d UDP payload=%.*s\\n",b[0]>>4,b[9],3,b+28);
+ printf("IPv4 version=%d protocol=%d UDP payload=%.*s\\n",b[0]>>4,b[9],3,b+28);printf("PACKET_HEX=");for(int i=0;i<n;i++)printf("%02x",b[i]);puts("");
  unsigned char tmp[4];memcpy(tmp,b+12,4);memcpy(b+12,b+16,4);memcpy(b+16,tmp,4);
  unsigned char port[2];memcpy(port,b+20,2);memcpy(b+20,b+22,2);memcpy(b+22,port,2);
  b[10]=b[11]=b[26]=b[27]=0;unsigned ck=checksum(b,20);b[10]=ck>>8;b[11]=ck;

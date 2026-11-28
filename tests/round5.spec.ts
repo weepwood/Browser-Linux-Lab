@@ -1,0 +1,24 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+test('curriculum covers 22 lessons, active recall, live Guest network and packet decode',async({page})=>{
+ await page.goto('/');await page.locator('#course').click();await expect(page.locator('.course-item')).toHaveCount(22);
+ await page.locator('.course-item').filter({hasText:'Futex · shared wait and wake'}).click();await expect(page.locator('#course-detail')).toContainText('Active recall');await expect(page.locator('#course-detail details')).not.toHaveAttribute('open','');await page.locator('#course-detail summary').click();await expect(page.locator('#course-detail details')).toHaveAttribute('open','');
+ await page.locator('#close-course').click();await page.locator('#start').click();await expect(page.locator('#status')).toHaveText('Ready',{timeout:60000});await expect(page.locator('#compiler')).toBeEnabled();await page.locator('#compiler').click();await expect(page.locator('#output')).toContainText('tcc version',{timeout:90000});
+ await page.locator('#network').click();await page.locator('#network-refresh').click();await expect(page.locator('#network-snapshot')).toContainText('Network namespace');await expect(page.locator('#network-snapshot')).toContainText('lo:');
+ await page.locator('#network-tun').click();await expect(page.locator('#network-dialog')).toBeHidden();await page.locator('#run').click();await expect(page.locator('#output')).toContainText('tun-roundtrip=ok');await expect(page.locator('#output')).toContainText('[exit 0]');
+ await page.locator('#network').click();await expect(page.locator('#network-capture')).toContainText('10.77.0.1');await expect(page.locator('#network-capture')).toContainText('10.77.0.2');await expect(page.locator('#network-capture')).toContainText('Payload: lab');await page.screenshot({path:'artifacts/round5-network.png'});await page.locator('#network-veth').click();await expect(page.locator('#network-dialog')).toBeHidden();await page.locator('#run').click();await expect(page.locator('#output')).toContainText('veth-route=ok');await expect(page.locator('#output')).toContainText('[exit 0]');await page.locator('#network').click();await expect(page.locator('#network-topology')).toContainText('10.78.0.1');await expect(page.locator('#network-topology')).toContainText('10.78.0.2');await expect(page.locator('#network-topology')).toContainText('1 sent / 1 received');await page.screenshot({path:'artifacts/round5-network.png'});await page.locator('#close-network').click();
+ await page.locator('#course').click();await page.locator('.course-item').filter({hasText:'TUN · IPv4 packet round trip'}).click();await expect(page.locator('#course-detail')).toContainText('Observed in this session: Exit 0');await page.screenshot({path:'artifacts/round5-course.png'});await page.locator('#close-course').click();
+ await page.locator('#stop').click();await expect(page.locator('#status')).toHaveText('Idle',{timeout:40000});
+});
+test('batch dirty export preserves two independent file buffers and remembered window geometry',async({page})=>{
+ await page.goto('/');await page.locator('#dock-history').click();await page.waitForTimeout(700);
+ const title=page.locator('#history-window .dialog-head'),r=(await title.boundingBox())!;
+ await page.mouse.move(r.x+50,r.y+15);await page.mouse.down();await page.mouse.move(r.x+130,r.y+75,{steps:5});await page.mouse.up();
+ const box=(await page.locator('#history-window').boundingBox())!;
+ await page.locator('#history-min').click();await expect(page.locator('#history-window')).toBeHidden();await page.reload();await page.locator('#dock-history').click();await page.waitForTimeout(700);
+ expect((await page.locator('#history-window').boundingBox())!.x).toBeCloseTo(box.x,0);await page.locator('#history-min').click();await expect(page.locator('#history-window')).toBeHidden();
+ await page.locator('#start').click();await expect(page.locator('#status')).toHaveText('Ready',{timeout:60000});
+ for(const n of ['a.sh','b.sh']){await page.locator('#new').click();await page.locator('#name').fill(n);await page.getByRole('button',{name:'Create',exact:true}).click();await expect(page.locator('#new-dialog')).toBeHidden();await page.locator('#editor .monaco-editor').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText('echo '+n+'\\n')}
+ const dl=page.waitForEvent('download');await page.locator('#export-all-edits').click();const file=await dl;const data=JSON.parse(await readFile((await file.path())!,'utf8'));expect(data.files.map((x:{path:string})=>x.path)).toEqual(['a.sh','b.sh']);expect(data.files[0].content).toContain('echo a.sh');expect(data.files[1].content).toContain('echo b.sh');expect(data.files[0].lastConfirmed).toContain('Hello from Linux');
+ page.on('dialog',d=>d.accept());await page.locator('#stop').click();await expect(page.locator('#status')).toHaveText('Idle',{timeout:40000});
+});

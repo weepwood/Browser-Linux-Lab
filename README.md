@@ -1,6 +1,6 @@
 # Browser Linux Lab
 
-浏览器内真实 ARM64 Linux 开发与实验工作台。当前版本 0.1.0，第四批本地开发候选（基于 774f435）。
+浏览器内真实 ARM64 Linux 开发与实验工作台。当前版本 0.1.0，第五批本地开发候选（基于 19de0a3）。
 
 ## 本地运行
 
@@ -34,9 +34,23 @@ npm test
 
 ## 实验与磁盘备份
 
-点击侧栏 Experiments 创建实验源文件（已有同名文件不会覆盖），安装 C 工具链后用 Run 执行。二十二项实验覆盖 TCP/UDP 回环、非阻塞背压、epoll ET/LT、生产者消费者、保护页故障、fsync/rename、TUN/TAP 创建、子进程网络命名空间、TUN IPv4/UDP 双向收发、TAP Ethernet 帧往返、veth 跨命名空间 ICMP、TCP 背压、缺页计数、共享 futex、eBPF/io_uring 能力探测及以下七项基线： fork/wait、pthread mutex、sched_yield、AF_UNIX socketpair、epoll、mmap 私有映射、文件同步及重命名。当前内核 sched_getscheduler、bpf、io_uring_setup 返回 ENOSYS；能力探测不等于支持这些功能。
+点击侧栏 Experiments 创建实验源文件（已有同名文件不会覆盖），安装 C 工具链后用 Run 执行。二十二项实验覆盖 TCP/UDP 回环、非阻塞背压、epoll ET/LT、生产者消费者、保护页故障、fsync/rename、TUN/TAP 创建、子进程网络命名空间、TUN IPv4/UDP 双向收发、TAP Ethernet 帧往返、veth 跨命名空间 ICMP、TCP 背压、缺页计数、共享 futex、eBPF/io_uring 能力探测及以下七项基线： fork/wait、pthread mutex、sched_yield、AF_UNIX socketpair、epoll、mmap 私有映射、文件同步及重命名。当前 musl sched_getscheduler 包装函数返回 ENOSYS，但 raw sched_getscheduler、sched_getparam、sched_getattr 均实际成功；内核 bpf、io_uring_setup 返回 ENOSYS，上游固定 defconfig 禁用了对应功能。
 
 Disk backups 在关机后导出带 SHA-256 的 sparse 磁盘包 .bllbackup，稀疏包内存预算 128 MiB。恢复到随机命名的独立磁盘，重新读取并复算编码 SHA-256，显式选择该 profile 才启动；原盘不被替换。只恢复可信备份，校验和不提供来源认证。目录配置保存在浏览器 localStorage，页面重载默认选择原始工作区。不可导入任意外部文件系统镜像、不可自动删除恢复盘。浏览器配额不足时启动失败而非静默回退到内存磁盘。运行中写入失败会锁定文件修改及运行入口，保留编辑器未确认内容，可用 Export edits 独立导出。Retry disk sync 必须确认同步并验证 Guest 可写；ext4 日志中止后可能无法恢复可写或正常关机，不自动强制终止。第四批新增故障中 Recovery image：只读事务导出已提交的 IndexedDB 块，不读取不确定的内存覆盖层；可另行导出未保存编辑。Storage diagnostics 读取 Guest mounts 与 dmesg。故障标记尽力保存到 localStorage，下一次启动拒绝已标记磁盘；在 Disk backups 导入可信恢复包，选择独立新盘。恢复包可能含不一致文件系统，不能保证全部数据恢复。原始故障盘不自动修复、重置或清除隔离标记。正常关机先关闭所有已登记 PTY、确认同步，再执行 poweroff；故障盘原位正常关机仍未认证。
+
+## 第五批新增工作流
+
+- Experiment courses：22 项实验四阶段课程、源码、原理、当前会话实际输出、故障分析、主动回忆；不会覆盖已存在的同名源文件。
+- Network workbench：Guest 接口、路由、namespace 与 socket 表；TUN 实验实际包解析、veth 实测拓扑。无宿主网络或任意流量持续捕获。
+- 故障时先 Export all edits，再 Prepare checkpoint（显式确认后分离持久 store），将检查点保存到站点之外；确认全部备份后 End faulted session。此步骤不是正常关机，未同步内存写入可能丢失。不会自动执行。
+- 离线检查及修复：仅输入可信已导出 .bllbackup，输出目录必须不存在；宿主需要网络取得固定哈希 APK，Guest 不联网。4 GiB 逻辑稀疏文件，预留足够磁盘。默认只读检查；显式 repair-copy 才修复副本。
+
+```bash
+node scripts/offline-recovery.mjs backup.bllbackup NEW-check-dir check
+node scripts/offline-recovery.mjs backup.bllbackup NEW-repair-dir repair-copy
+```
+
+仅在检查通过后将 NEW-repair-dir/repaired.bllbackup 导入独立 profile。原输入不变，损坏严重时拒绝认证输出；不能保证所有数据可恢复。不要在原始挂载磁盘执行 fsck。
 
 ## 架构
 
@@ -46,7 +60,7 @@ Alpine EROFS 镜像来自 Unkernel 0.2.0-261127-3b71fa5 发布制品，SHA-256 2
 
 ## 验收与边界
 
-见 docs/acceptance-round4.md 及历史验收文档。非完整 IDE 或操作系统发行版。当前注册式窗口管理支持三个内置工具窗、共享层级、吸附预览、拖动及键盘调整尺寸、Dock 邻近放大、保留速度的弹簧几何重定向；尚不支持任意第三方应用，搜索仅扫描已保存文本且有上限（200 文件/300 结果），目录复制非事务性（200 条目/8 MiB），不提供递归删除。尚无完整语言服务、Python 默认工具链、生产级沙箱审计、Firefox 启动验证或真实 OS 级崩溃恢复验证。文件路径校验是 UI 误操作保护，Guest root Shell 本身允许修改 Guest 文件，不能作为不可信代码安全边界。网络默认关闭，不代表完全防止宿主攻击。浏览器站点数据可能被清理；重要文件仍需另行备份。构建初始主 JS chunk 从约 5.41 MB（第二批）降至 3.22 MB（第三批），第四批进一步延迟 Monaco 初始化至首次打开文件，初始主 JS 约 410 kB；编辑器 chunk 约 2.83 MB，运行时动态加载。这里只比较主 JS 文件体积，不代表整体传输量或实测启动时延。禁止将未验证的预览直接当生产安全环境。
+见 docs/acceptance-round5.md 及历史验收文档。非完整 IDE 或操作系统发行版。当前注册式窗口管理支持三个内置工具窗、共享层级、吸附预览、拖动及键盘调整尺寸、Dock 邻近放大、保留速度的弹簧几何重定向；尚不支持任意第三方应用，搜索仅扫描已保存文本且有上限（200 文件/300 结果），目录复制非事务性（200 条目/8 MiB），不提供递归删除。尚无完整语言服务、Python 默认工具链、生产级沙箱审计、Firefox 启动验证或真实 OS 级崩溃恢复验证。文件路径校验是 UI 误操作保护，Guest root Shell 本身允许修改 Guest 文件，不能作为不可信代码安全边界。网络默认关闭，不代表完全防止宿主攻击。浏览器站点数据可能被清理；重要文件仍需另行备份。构建初始主 JS chunk 从约 5.41 MB（第二批）降至 3.22 MB（第三批），第四批进一步延迟 Monaco 初始化至首次打开文件，第四批初始主 JS 约 410 kB，第五批约 425 kB；编辑器 chunk 约 2.83 MB，运行时动态加载。这里只比较主 JS 文件体积，不代表整体传输量或实测启动时延。禁止将未验证的预览直接当生产安全环境。
 
 ## 上游及许可
 
