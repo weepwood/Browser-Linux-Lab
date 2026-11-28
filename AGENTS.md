@@ -22,3 +22,7 @@
 ## 2026-11-28 第三批交接
 
 基于 adca13b：实现三个 Dock 浮窗、层级/吸附/FLIP、IDE 有界内容搜索与目录复制、纵横分屏偏好及运行历史、8 项新增 Guest 实验、写故障锁定及编辑导出、Monaco 语言按需注册与 SDK 动态加载。实际 TUN/TAP ioctl 与子进程 net unshare 成功，sched_getscheduler 仍 ENOSYS。主 JS 约 3.22 MB。真实 Edge 回归、60 秒持续运行、Chromium/WebKit 启动测试见 docs/acceptance-round3.md。Firefox 启动环境未通过。实际运行中 CDP 配额未触发，隔离 Worker 注入真实 QuotaExceededError 后 ext4 拒绝写入；明确保留失败、禁止自动重置/强停或宣称完整恢复。优先解决安全关机与故障恢复，再扩展产品；中文本地提交，不发布。
+
+## 2026-11-28 第四批交接
+
+基于 774f435，已提交块恢复采用固定 SDK IndexedDB schema 的单次 readonly 事务，校验 identity、块尺寸和 128 MiB 限制；未确认编辑另行导出，原盘故障标记尽力跨刷新保留，禁止启动已标记原盘。隔离测试实际证明独立恢复盘可启动、已确认文件可执行，原盘块摘要完全不变；Guest dmesg 实证 JBD2 journal abort，原位安全关机仍未完整解决。不得通过自动 stop、清空、强制重挂载或在挂载盘 fsck 规避；先保护数据及独立恢复，故障原盘操作需明确授权。新增 WindowRegistry、弹簧状态重定向、resize 与吸附预览，七项底层实验/探测（累计 22），TUN/TAP 双向数据、veth 跨 namespace ICMP、TCP 背压、缺页与 futex 实测；eBPF/io_uring/sched_getscheduler 返回 ENOSYS。Monaco 首次打开文件时按需加载，初始 JS 约 410 kB。验收与边界见 docs/acceptance-round4.md，中文本地提交，不发布。

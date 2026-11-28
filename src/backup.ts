@@ -24,6 +24,32 @@ export async function exportDisk(name:string){
   }finally{await store.close()}
  });
 }
+// Read only committed IndexedDB state in one transaction. Never export the
+// live CowDisk overlay as if it were durable. Pinned SDK v0.2 store schema.
+export async function exportCommittedRecovery(name:string){
+ const {dataDiskStore,encodeKwsparse}=await import('unkernel/web');
+ const {identity}=dataDiskStore(DISK_BYTES,diskOptions(name));
+ const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+  const req=indexedDB.open('kwdisk:'+name+'-v1');
+  req.onupgradeneeded=()=>req.transaction?.abort();
+  req.onerror=()=>reject(req.error);req.onsuccess=()=>resolve(req.result);
+ });
+ try{
+  const tx=db.transaction(['blocks','meta'],'readonly'),blocks=tx.objectStore('blocks'),meta=tx.objectStore('meta');
+  const req=<T>(r:IDBRequest<T>)=>new Promise<T>((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+  const finished=new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error??Error('Recovery read aborted'));tx.onerror=()=>reject(tx.error)});
+  // Attach a rejection handler immediately; caller still awaits the transaction.
+  void finished.catch(()=>{});
+  const [id,initialized,reset,count]=await Promise.all([req(meta.get('identity')),req(meta.get('initialized')),req(meta.get('reset')),req(blocks.count())]);
+  if(id!==identity||!initialized||reset||count*4104+24>MAX_BACKUP){tx.abort();throw Error('Recovery store identity or capacity refused')}
+  const [keys,values]=await Promise.all([req(blocks.getAllKeys()),req(blocks.getAll())]);await finished;
+  const entries:[number,Uint8Array][]=[];
+  for(let i=0;i<keys.length;i++){const k=keys[i],v=values[i];if(typeof k!=='number'||!Number.isSafeInteger(k)||k<0||k>=DISK_BYTES/4096||!(v instanceof Uint8Array)||![0,4096].includes(v.length))throw Error('Invalid committed block');if(v.length)entries.push([k,v])}
+  const image=encodeKwsparse({size:DISK_BYTES,blockSize:4096,blocks:entries});
+  if(image.byteLength>MAX_BACKUP)throw Error('Recovery image exceeds byte budget');
+  return new Blob([prefix+await hash(image)+'\n',image.slice().buffer],{type:'application/octet-stream'});
+ }finally{db.close()}
+}
 export async function restoreDisk(file:File){
  if(file.size>MAX_BACKUP+1024)throw Error('Backup too large');
  return offline(async()=>{
