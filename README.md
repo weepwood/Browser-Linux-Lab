@@ -92,3 +92,7 @@ Unkernel：https://github.com/pithings/unkernel；SDK MIT、内核 GPL 等按包
 ## 交互式实验室
 
 系统观察器读取真实 Guest 进程、线程、内存映射、文件描述符和调度采样；性能工作台运行实际 C 微基准。演示中心新增六个 Python 项目模板及两个可调参数的 C 实验。网络拓扑支持拖动、键盘移动、路由查询与扩展 PCAP 字段，数据包动画为实际捕获端点示意，不是逐跳追踪。详见 [专项验收](docs/acceptance-interactive-lab.md)。
+
+## 专业系统实验室
+
+系统观察器支持实际 pagemap present 位与进程线程生命周期采样；网络支持多节点有界 ICMP/TCP 捕获、各节点 PCAP、TCP 标志与时序；示例项目库增加五个多文件 C 工程，性能工作台增加 30 样本排序对照及比较次数拟合，教学新增二分查找参数实验。见 [专项验收](docs/acceptance-advanced-lab.md)。上述均为有界教学实验，不等于完整内核追踪、生产数据库或原生 Linux 性能认证。

@@ -12,7 +12,7 @@ export function validateTopology(input:unknown):Topology{
  if(!addresses.has(t.ping.from)||![...addresses.values()].some(a=>a.has(t.ping.to)))throw Error('Ping target must be an address in this topology');
  return t
 }
-export async function runTopology(runtime:Runtime,t:Topology){
+export async function runTopology(runtime:Runtime,t:Topology,protocol:"icmp"|"tcp"="icmp"){
  runtime.assertWritable();t=validateTopology(t);
  // All operations occur under a disposable outer netns. No changes to Guest default netns.
  const script=['set -eu','pids=""','cleanup(){ for p in $pids; do kill "$p" 2>/dev/null || true; done; wait 2>/dev/null || true; }','trap cleanup EXIT INT TERM','ip link set lo up'];
@@ -28,7 +28,21 @@ export async function runTopology(runtime:Runtime,t:Topology){
  for(const r of t.routes)script.push(ns(r.node,'ip route add 10.79.'+r.subnet+'.0/24 via '+r.via));
  for(const n of t.nodes)script.push('echo "NODE '+n+'"',ns(n,'ip addr show'),ns(n,'ip route show'),'echo ROUTE_LOOKUP_'+n,ns(n,'ip route get '+t.ping.to)+' || true');
  const from=t.ping.from;
- script.push('cap=$(mktemp /tmp/bll-pcap.XXXXXX)','trap \'rm -f "$cap"; cleanup\' EXIT INT TERM',ns(from,'timeout 8 tcpdump -U -i any -c 2 -w "$cap" icmp')+' >/dev/null 2>&1 &','capture=$!','sleep 0.4',ns(from,'ping -c 1 -W 2 '+t.ping.to),'wait "$capture"','echo PCAP_BEGIN','base64 "$cap"','echo PCAP_END');
- const r=await runtime.exec('unshare',['-n','sh','-c',script.join('\n')],{timeout:20000,maxBuffer:256*1024});if(r.exitCode!==0)throw Error(r.stderr+'\n'+r.stdout);
- const m=r.stdout.match(/PCAP_BEGIN\n([\s\S]*?)\nPCAP_END/);if(!m)throw Error('Capture missing');const data=Uint8Array.from(atob(m[1].replace(/\s/g,'')),c=>c.charCodeAt(0));return {output:r.stdout.replace(m[0],'PCAP: '+data.length+' bytes'),data}
+ const target=t.links.find(l=>t.ping.to==='10.79.'+l.subnet+'.1'||t.ping.to==='10.79.'+l.subnet+'.2')!;
+ const destination=t.ping.to.endsWith('.1')?target.a:target.b;
+ script.push('cap=$(mktemp -d /tmp/bll-pcap.XXXXXX)','trap \'cleanup; rm -rf "$cap"\' EXIT INT TERM');
+ for(const [i,n] of t.nodes.entries())script.push(ns(n,'timeout 5 tcpdump -U -s 128 -i any -c 40 -w "$cap/'+i+'" '+(protocol==='tcp'?'ip':'icmp'))+' >"$cap/log'+i+'" 2>&1 &','c'+i+'=$!','pids="$pids $c'+i+'"');
+ // Verify every collector has opened its interface before sending traffic.
+ for(const [i] of t.nodes.entries())script.push('for attempt in 1 2 3 4 5 6 7 8 9 10; do grep -q "listening on" "$cap/log'+i+'" && break; sleep 0.1; done','grep -q "listening on" "$cap/log'+i+'"');
+ if(protocol==='icmp')script.push(ns(from,'ping -c 1 -W 2 '+t.ping.to));
+ else{
+  const server="import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(('"+t.ping.to+"',18762)); s.listen(1); s.settimeout(3); c,a=s.accept(); c.settimeout(3); c.sendall(c.recv(64)); time.sleep(0.6); c.close(); s.close()";
+  const client="import socket,time; s=socket.create_connection(('"+t.ping.to+"',18762),2); s.sendall(b'lab'); assert s.recv(64)==b'lab'; time.sleep(0.4); s.close(); print('TCP_ECHO_OK')";
+  script.push(ns(destination,'timeout 5 python3 -c "'+server+'"')+' &','server=$!','pids="$pids $server"','sleep 0.4',ns(destination,'ss -ltn'),'echo TCP_LISTEN_SNAPSHOT',ns(from,'timeout 4 python3 -c "'+client+'"')+' &','client=$!','pids="$pids $client"','sleep 0.2','echo TCP_ESTABLISHED_SNAPSHOT',ns(from,'ss -tn'),ns(destination,'ss -tn'),'wait "$client"','wait "$server"');
+ }
+ for(const [i,n] of t.nodes.entries())script.push('wait "$c'+i+'" || test "$?" = 124','cat "$cap/log'+i+'"','echo PCAP_NODE_'+n,'base64 "$cap/'+i+'"','echo PCAP_NODE_END');
+ const r=await runtime.exec('unshare',['-n','sh','-c',script.join('\n')],{timeout:25000,maxBuffer:256*1024});if(r.exitCode!==0)throw Error(r.stderr+'\n'+r.stdout);
+ const captures=[...r.stdout.matchAll(/^PCAP_NODE_([a-z][a-z0-9]*)\n([\s\S]*?)\nPCAP_NODE_END$/gm)].map(m=>({node:m[1],data:Uint8Array.from(atob(m[2].replace(/\s/g,'')),c=>c.charCodeAt(0))}));
+ if(captures.length!==t.nodes.length)throw Error('Capture missing');const data=captures.find(c=>c.node===from)!.data;
+ return {output:r.stdout.replace(/^PCAP_NODE_([a-z][a-z0-9]*)\n([\s\S]*?)\nPCAP_NODE_END$/gm,(_,n)=>n+': PCAP captured'),data,captures}
 }

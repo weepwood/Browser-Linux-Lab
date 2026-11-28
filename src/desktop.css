@@ -82,3 +82,22 @@
 #project-grid .demo-card>button{align-self:flex-start;border:1px solid var(--line);color:var(--accent)}
 .map-region{padding:6px 0;border-bottom:1px solid var(--line);display:grid;gap:4px}.map-region>div:first-child{display:flex;gap:8px;align-items:center}.map-region>div:first-child span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.map-region small{color:var(--muted);overflow-wrap:anywhere;font-size:10px}.map-track{height:5px;background:var(--selected);border-radius:3px;overflow:hidden}.map-track>div{height:100%;background:var(--accent);opacity:.8}
 @media(prefers-reduced-motion:reduce){.research-dialog{animation:none}.topology-node{scroll-behavior:auto}}
+#c-project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#life-result,#multi-capture pre,#science-result pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;font:11px/1.55 monospace}
+.science-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.science-table td,.science-table th{padding:8px;text-align:left;border-bottom:1px solid var(--line)}.science-table th{color:var(--muted)}
+#multi-capture button,#life-run{border:1px solid var(--line);margin-right:5px}
+@media(max-width:700px){#c-project-grid{grid-template-columns:1fr}.science-table{font-size:10px}.science-table td,.science-table th{padding:5px}}
+/* Shared workbench chrome: calm separators, consistent active/focus state, bounded tabs. */
+.rail{gap:4px;padding-top:8px}.rail-divider{width:20px;height:1px;background:var(--line);flex:none;margin:4px 0}.rail-spacer{flex:1;min-height:5px}
+.rail button{position:relative;transition:background-color 120ms,color 120ms}.rail button[aria-pressed=true]::before{position:absolute;left:-4px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--accent);content:""}
+.doc-tab{max-width:190px;min-width:72px}.doc-tab button[role=tab]{overflow:hidden;text-overflow:ellipsis;max-width:155px}.doc-tab button:last-child{flex:none;opacity:.5}.doc-tab:hover button:last-child,.doc-tab.selected button:last-child{opacity:1}
+.tab-strip>#active-file{max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sidebar .section-title,.panel-bar{letter-spacing:.025em}.editor-bar,.panel-bar{min-height:38px}
+.research-dialog .dialog-head,#network-dialog .dialog-head,#projects-dialog .dialog-head{position:sticky;top:-16px;z-index:2;background:var(--surface)}
+.research-dialog button:focus-visible,.rail button:focus-visible,.doc-tab button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.parameter-bar{display:grid;grid-template-columns:75px minmax(0,1fr) 45px;align-items:center;gap:8px;font-size:12px;margin:6px 0}.parameter-bar>div{height:9px;border-radius:3px;background:var(--selected);overflow:hidden}.parameter-bar>div>div{height:100%;background:var(--accent);transition:width 160ms ease}
+.page-grid{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0;font-size:12px}.page-grid>span:first-child{width:65px}.page-cell{border:1px solid var(--line);border-radius:4px;padding:7px;font:11px monospace}.page-cell[data-present="1"]{color:var(--accent);background:var(--selected)}
+@media(prefers-reduced-motion:reduce){.rail button,.parameter-bar>div>div{transition:none}}
+.rail button{display:grid;place-items:center}.rail button svg{flex:none}
+.capture-summary{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.capture-summary>div{min-width:100px;flex:1;border:1px solid var(--line);border-radius:6px;padding:8px;display:grid;gap:5px}.capture-summary span{font-size:11px;color:var(--muted)}
+.comparison-chart{margin:12px 0;display:grid;gap:10px}.comparison-group{display:grid;gap:4px;font-size:11px}.comparison-row{display:grid;grid-template-columns:60px minmax(0,1fr) 85px;gap:8px;align-items:center}.comparison-row>div{height:7px;background:var(--selected);border-radius:3px;overflow:hidden}.comparison-row>div>div{height:100%;background:var(--accent);min-width:1px}.comparison-row>div>.insertion{opacity:.55}.comparison-row code{text-align:right}
